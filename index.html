@@ -1,1 +1,2219 @@
 
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Trang web kết nối ESP8266</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #edf0f3;
+        --panel: #ffffff;
+        --panel-2: #f4f7f9;
+        --ink: #16212c;
+        --muted: #5a6b7a;
+        --line: #d5dde4;
+        --accent: #e8590c;
+        --accent-dark: #c24e02;
+        --accent-soft: #fdeee2;
+        --ok: #178a4c;
+        --ok-soft: #e2f4ea;
+        --err: #cf3f3f;
+        --err-soft: #fbeaea;
+        --warn: #9a6a00;
+        --warn-soft: #fdf3d7;
+        --term-bg: #0c1219;
+        --term-ink: #cfe3d4;
+        --term-dim: #6f8a76;
+        --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+        --sans: "Be Vietnam Pro", system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b0f14;
+          --panel: #141c25;
+          --panel-2: #10161e;
+          --ink: #e9eff5;
+          --muted: #93a5b5;
+          --line: #26313e;
+          --accent: #ff8a3d;
+          --accent-dark: #ffa25e;
+          --accent-soft: #2b1d10;
+          --ok: #3fce7f;
+          --ok-soft: #12291c;
+          --err: #ff7a7a;
+          --err-soft: #2c1518;
+          --warn: #f2c14e;
+          --warn-soft: #2a2210;
+          --term-bg: #070b0f;
+          --term-ink: #cfe3d4;
+          --term-dim: #5f7a68;
+        }
+      }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: var(--sans);
+        font-size: 15px;
+        line-height: 1.55;
+      }
+      button, select, input, textarea { font: inherit; color: inherit; }
+      button, [role="button"], select, input:not([type="range"]) { min-height: 2.25rem; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 48px; }
+
+      /* ---------- Status bar ---------- */
+      .statusbar {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px;
+        background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+        padding: 12px 16px; margin-bottom: 14px;
+      }
+      .conn { display: flex; align-items: center; gap: 9px; font-weight: 700; min-width: 0; }
+      .dot { width: 12px; height: 12px; border-radius: 50%; background: #98a4ae; flex: none; }
+      .dot.on { background: var(--ok); }
+      .dot.busy { background: var(--accent); animation: pulse 1s ease-in-out infinite; }
+      @keyframes pulse { 50% { opacity: 0.35; } }
+      @media (prefers-reduced-motion: reduce) { .dot.busy { animation: none; } }
+      .conn small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
+      .statusbar .spacer { flex: 1; }
+      .field-inline { display: flex; align-items: center; gap: 8px; }
+      .field-inline label { font-size: 13px; color: var(--muted); font-weight: 600; }
+
+      /* ---------- Buttons & inputs ---------- */
+      .btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+        background: var(--accent); color: #fff; border: 1px solid var(--accent);
+        border-radius: 9px; padding: 7px 15px; font-weight: 700; cursor: pointer;
+        font-size: 14px; line-height: 1.2; text-align: center;
+      }
+      .btn:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+      .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+      .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+      .btn.ghost:hover { border-color: var(--accent); color: var(--accent); background: transparent; }
+      .btn.danger { background: transparent; color: var(--err); border-color: var(--err); }
+      .btn.danger:hover { background: var(--err-soft); }
+      .btn.danger.armed { background: var(--err); color: #fff; }
+      .btn.small { padding: 5px 11px; font-size: 13px; min-height: 2.1rem; }
+      select, input[type="text"], input[type="password"], input[type="number"] {
+        background: var(--panel); border: 1px solid var(--line); border-radius: 9px;
+        padding: 7px 10px; font-size: 14px;
+      }
+      select:focus-visible, input:focus-visible, textarea:focus-visible, button:focus-visible, summary:focus-visible {
+        outline: 2px solid var(--accent); outline-offset: 1px;
+      }
+      input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 2.25rem; }
+
+      .banner {
+        border-radius: 12px; padding: 12px 16px; margin-bottom: 14px; font-size: 14px;
+        background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn);
+        display: none;
+      }
+      .banner.show { display: block; }
+      .banner strong { font-weight: 800; }
+
+      /* ---------- Layout & panels ---------- */
+      .layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 16px; align-items: start; }
+      @media (max-width: 940px) { .layout { grid-template-columns: minmax(0, 1fr); } }
+      .col { display: grid; gap: 16px; min-width: 0; }
+      .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+      .panel h2 {
+        margin: 0 0 4px; font-size: 17px; font-weight: 800; display: flex; align-items: center; gap: 10px;
+      }
+      .num {
+        flex: none; width: 26px; height: 26px; border-radius: 8px; background: var(--accent);
+        color: #fff; display: inline-flex; align-items: center; justify-content: center;
+        font-size: 14px; font-weight: 800;
+      }
+      .panel .sub { margin: 0 0 14px; color: var(--muted); font-size: 13.5px; }
+      .row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+      .row + .row { margin-top: 10px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+      .fld label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+      .fld label span { color: var(--muted); font-weight: 500; }
+      .fld input, .fld select { width: 100%; }
+      .hint { font-size: 12.5px; color: var(--muted); margin-top: 5px; }
+      .divider { border: none; border-top: 1px solid var(--line); margin: 16px 0; }
+
+      /* ---------- Terminal ---------- */
+      .term {
+        background: var(--term-bg); color: var(--term-ink); border-radius: 11px;
+        font-family: var(--mono); font-size: 12.5px; line-height: 1.5;
+        height: 320px; overflow-y: auto; padding: 12px 14px;
+        white-space: pre-wrap; word-break: break-word;
+      }
+      @media (max-width: 560px) { .term { height: 250px; } }
+      .term .tx { color: #ffb37a; }
+      .term .sys { color: var(--term-dim); }
+      .term .err { color: #ff9c9c; }
+      .term .ok { color: #7de2a8; }
+      .sendbar { display: flex; gap: 8px; margin-top: 10px; }
+      .sendbar input { flex: 1; font-family: var(--mono); font-size: 13px; min-width: 0; }
+      .sendbar select { flex: none; }
+
+      /* ---------- Flash ---------- */
+      .drop {
+        border: 1.5px dashed var(--line); border-radius: 11px; padding: 16px;
+        background: var(--panel-2); text-align: center;
+      }
+      .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+      .drop .fname { font-family: var(--mono); font-size: 13px; font-weight: 600; word-break: break-all; }
+      .progress { height: 12px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--line); overflow: hidden; display: none; }
+      .progress.show { display: block; }
+      .progress > div { height: 100%; width: 0%; background: var(--accent); transition: width 0.2s ease; }
+      @media (prefers-reduced-motion: reduce) { .progress > div { transition: none; } }
+      .flashstat { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+      .msg { border-radius: 10px; padding: 10px 13px; font-size: 13.5px; display: none; margin-top: 10px; }
+      .msg.show { display: block; }
+      .msg.ok { background: var(--ok-soft); color: var(--ok); }
+      .msg.err { background: var(--err-soft); color: var(--err); }
+      .msg.warn { background: var(--warn-soft); color: var(--warn); }
+
+      /* ---------- Code ---------- */
+      textarea.code {
+        width: 100%; height: 340px; resize: vertical; border-radius: 11px;
+        border: 1px solid var(--line); background: var(--term-bg); color: var(--term-ink);
+        font-family: var(--mono); font-size: 12px; line-height: 1.5; padding: 12px 14px;
+      }
+      .themes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      @media (max-width: 560px) { .themes { grid-template-columns: 1fr; } }
+      .theme-opt {
+        display: flex; align-items: center; gap: 9px; border: 1px solid var(--line);
+        border-radius: 10px; padding: 8px 11px; cursor: pointer; background: var(--panel);
+        font-weight: 600; font-size: 13.5px; text-align: left; width: 100%;
+      }
+      .theme-opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+      .dots { display: inline-flex; gap: 4px; flex: none; }
+      .dots i { width: 13px; height: 13px; border-radius: 50%; display: block; border: 1px solid rgba(0,0,0,0.18); }
+
+      /* ---------- Steps / info ---------- */
+      .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: st; }
+      .steps li { display: flex; gap: 12px; }
+      .steps .n {
+        counter-increment: st; flex: none; width: 26px; height: 26px; border-radius: 50%;
+        border: 2px solid var(--accent); color: var(--accent); font-weight: 800; font-size: 13.5px;
+        display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
+      }
+      .steps .n::before { content: counter(st); }
+      .steps p { margin: 0; font-size: 14px; }
+      .steps p strong { font-weight: 700; }
+      .wire { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+      .wire th, .wire td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      .wire th { color: var(--muted); font-size: 12.5px; }
+      .wire td:first-child { font-family: var(--mono); font-size: 12.5px; white-space: nowrap; }
+      details { border-top: 1px solid var(--line); padding: 10px 0 2px; }
+      details:first-of-type { border-top: none; }
+      summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 4px 0; }
+      details p { margin: 6px 0 10px; color: var(--muted); font-size: 13.5px; }
+      code.inl { font-family: var(--mono); font-size: 0.92em; background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 0 5px; }
+      .foot { color: var(--muted); font-size: 13px; margin-top: 18px; }
+      .kbd { font-family: var(--mono); font-size: 12px; }
+      /* ---------- WiFi control ---------- */
+      .wifi-panel { border-color: var(--accent); }
+      .wifi-head { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+      .wifi-head .fld { flex:1 1 220px; }
+      .wifi-status { display:flex; align-items:center; gap:8px; font-weight:700; font-size:13.5px; }
+      .wifi-grid { display:grid; grid-template-columns:1.1fr .9fr; gap:16px; margin-top:14px; }
+      @media (max-width:760px){ .wifi-grid{ grid-template-columns:1fr; } }
+      .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+      .stat { background:var(--panel-2); border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+      .stat small { display:block; color:var(--muted); font-size:12px; font-weight:600; }
+      .stat strong { font-size:15px; }
+      .stat strong.mono { font-family:var(--mono); font-size:13.5px; word-break:break-all; }
+      .live-clock { font-family:var(--mono); font-size:28px; font-weight:700; letter-spacing:.04em; line-height:1; }
+      .wifi-themes { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+      @media (max-width:560px){ .wifi-themes{ grid-template-columns:1fr; } }
+      /* ---------- Effects ---------- */
+      .fx-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+      @media (max-width:560px){ .fx-grid{ grid-template-columns:1fr; } }
+      .fx-opt {
+        display:flex; align-items:flex-start; gap:9px; border:1px solid var(--line);
+        border-radius:10px; padding:9px 11px; cursor:pointer; background:var(--panel);
+        font-weight:700; font-size:13.5px; text-align:left; width:100%; line-height:1.3;
+      }
+      .fx-opt small { display:block; font-weight:500; color:var(--muted); font-size:12px; margin-top:2px; }
+      .fx-opt[aria-pressed="true"] { border-color:var(--accent); background:var(--accent-soft); }
+      .fx-opt:disabled { opacity:.55; cursor:not-allowed; }
+      .fx-ico { flex:none; width:28px; height:28px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:15px; background:var(--panel-2); border:1px solid var(--line); }
+      .toggle-btn {
+        display:inline-flex; align-items:center; gap:8px; border:1px solid var(--line); background:var(--panel);
+        border-radius:999px; padding:6px 12px 6px 7px; font-weight:700; font-size:13.5px; cursor:pointer;
+      }
+      .toggle-btn .pill { width:34px; height:19px; border-radius:999px; background:#98a4ae; position:relative; flex:none; transition:background .18s ease; }
+      .toggle-btn .pill::after { content:""; position:absolute; top:2px; left:2px; width:15px; height:15px; border-radius:50%; background:#fff; transition:left .18s ease; }
+      .toggle-btn[aria-pressed="true"] .pill { background:var(--ok); }
+      .toggle-btn[aria-pressed="true"] .pill::after { left:17px; }
+      .toggle-btn:disabled { opacity:.55; cursor:not-allowed; }
+      @media (prefers-reduced-motion: reduce){ .toggle-btn .pill, .toggle-btn .pill::after{ transition:none; } }
+      .night-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+      @media (max-width:560px){ .night-grid{ grid-template-columns:1fr; } }
+      /* ---------- LED ring preview ---------- */
+      .preview-box { background:var(--term-bg); border-radius:12px; padding:16px 12px 12px; text-align:center; margin-top:12px; }
+      .preview-box p { color:#9fb4a6; font-size:12.5px; margin:8px 0 0; }
+      .preview-box p strong { color:#e6f2e9; }
+      .ring-preview { position:relative; width:218px; height:218px; margin:0 auto; max-width:72vw; aspect-ratio:1; }
+      @media (max-width:560px){ .ring-preview{ width:196px; height:196px; } }
+      .ring-preview .led-dot {
+        position:absolute; width:15px; height:15px; border-radius:50%;
+        transform:translate(-50%,-50%); background:#1c2a22; border:1px solid rgba(255,255,255,.08);
+      }
+      .ring-preview .center-label {
+        position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+        color:#e6f2e9; pointer-events:none; text-align:center; padding:0 34px;
+      }
+      .ring-preview .center-label strong { font-size:14px; line-height:1.25; }
+      .ring-preview .center-label span { font-size:11.5px; color:#9fb4a6; margin-top:3px; line-height:1.3; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ======= STATUS BAR ======= -->
+      <div class="statusbar">
+        <div class="conn">
+          <span class="dot" id="connDot"></span>
+          <div>
+            <span id="connText">Chưa kết nối</span>
+            <small id="connSub">Cắm Wemos D1 Mini vào cổng USB của máy tính / điện thoại</small>
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <div class="field-inline">
+          <label for="baudSel">Baud rate</label>
+          <select id="baudSel">
+            <option value="115200" selected>115200 (nạp &amp; điều khiển)</option>
+            <option value="74880">74880 (xem log boot)</option>
+            <option value="9600">9600</option>
+            <option value="57600">57600</option>
+            <option value="460800">460800</option>
+          </select>
+        </div>
+        <button class="btn" id="btnConnect">Kết nối ESP8266</button>
+        <button class="btn ghost" id="btnDisconnect" disabled>Ngắt kết nối</button>
+      </div>
+
+      <div class="banner" id="serialBanner">
+        <strong>Trình duyệt này không hỗ trợ Web Serial.</strong>
+        Hãy mở trang bằng <strong>Chrome</strong> hoặc <strong>Edge</strong> trên máy tính, hoặc Chrome trên Android (cần cáp OTG).
+        Safari và Firefox không kết nối được cổng USB serial. Các mục xem code và cấu hình bên dưới vẫn dùng bình thường.
+      </div>
+
+      <!-- ======= WIFI CONTROL ======= -->
+      <section class="panel wifi-panel" aria-labelledby="h-wifi" style="margin-bottom:16px">
+        <h2 id="h-wifi"><span class="num">◉</span>Điều khiển qua WiFi — không cần cắm cáp</h2>
+        <p class="sub">Cách dùng hằng ngày sau khi đã nạp firmware mới ở mục 4: điện thoại / máy tính và đồng hồ chỉ cần <strong>cùng một mạng WiFi nhà</strong>. Nhập địa chỉ IP của đồng hồ (xem ở Terminal khi gửi <span class="kbd">GET_INFO</span>, hoặc xem trong app router) rồi bấm Kết nối. Từ đó chỉnh độ sáng, màu kim, test LED ngay qua WiFi.</p>
+        <div class="wifi-head">
+          <div class="fld">
+            <label for="wifiIp">Địa chỉ IP của đồng hồ <span style="color:var(--muted);font-weight:500">— ví dụ 192.168.1.50</span></label>
+            <input type="text" id="wifiIp" placeholder="192.168.1.50" inputmode="decimal" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="fld" style="flex:0 1 190px">
+            <label for="wifiName">Hoặc tên mDNS</label>
+            <input type="text" id="wifiName" value="dong-ho-led.local" autocomplete="off" spellcheck="false" />
+          </div>
+          <button class="btn" id="btnWifiConnect">Kết nối qua WiFi</button>
+          <button class="btn ghost" id="btnWifiRefresh" disabled>Làm mới trạng thái</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <span class="wifi-status"><span class="dot" id="wifiDot"></span><span id="wifiStatusText">Chưa kết nối WiFi tới đồng hồ</span></span>
+        </div>
+        <div class="msg" id="wifiMsg" role="status"></div>
+
+        <div class="wifi-grid">
+          <div>
+            <div class="fld">
+              <label for="wifiBright">Độ sáng qua WiFi: <span id="wifiBrightVal">80</span> / 255 <span style="color:var(--muted);font-weight:500">— kéo là đồng hồ đổi ngay</span></label>
+              <input type="range" id="wifiBright" min="5" max="255" step="1" value="80" disabled />
+            </div>
+            <div class="fld" style="margin-top:10px">
+              <label>Chủ đề màu kim qua WiFi</label>
+              <div class="wifi-themes" id="wifiThemeBox">
+                <button type="button" class="theme-opt wifi-theme-opt" data-wtheme="0" aria-pressed="true" disabled><span class="dots"><i style="background:#ff6b35"></i><i style="background:#2ec4b6"></i><i style="background:#ffd23f"></i></span>Hoàng hôn</button>
+                <button type="button" class="theme-opt wifi-theme-opt" data-wtheme="1" aria-pressed="false" disabled><span class="dots"><i style="background:#4cc9f0"></i><i style="background:#4361ee"></i><i style="background:#f72585"></i></span>Neon đêm</button>
+                <button type="button" class="theme-opt wifi-theme-opt" data-wtheme="2" aria-pressed="false" disabled><span class="dots"><i style="background:#ff2a2a"></i><i style="background:#2aff2a"></i><i style="background:#2a6bff"></i></span>RGB cổ điển</button>
+                <button type="button" class="theme-opt wifi-theme-opt" data-wtheme="3" aria-pressed="false" disabled><span class="dots"><i style="background:#ffffff"></i><i style="background:#ffaa00"></i><i style="background:#ff2222"></i></span>Trắng ấm</button>
+              </div>
+            </div>
+            <div class="fld" style="margin-top:12px">
+              <label for="wifiTz">Múi giờ qua WiFi</label>
+              <select id="wifiTz" disabled>
+                <option value="7" selected>UTC+7 — Việt Nam</option>
+                <option value="8">UTC+8</option>
+                <option value="9">UTC+9 — Nhật / Hàn</option>
+                <option value="0">UTC+0</option>
+                <option value="1">UTC+1</option>
+                <option value="-5">UTC−5</option>
+                <option value="-8">UTC−8</option>
+              </select>
+            </div>
+            <div class="fld" style="margin-top:14px">
+              <label>Hiệu ứng vòng LED qua WiFi <span style="color:var(--muted);font-weight:500">— bấm là xem trước ngay ở vòng mô phỏng bên dưới, đồng hồ thật đổi theo nếu đang kết nối WiFi</span></label>
+              <div class="fx-grid" id="wifiFxBox">
+                <button type="button" class="fx-opt wifi-fx-opt" data-wfx="0" aria-pressed="true" disabled><span class="fx-ico">🕐</span><span>Đồng hồ<small>Kim giờ · phút · giây như bình thường</small></span></button>
+                <button type="button" class="fx-opt wifi-fx-opt" data-wfx="1" aria-pressed="false" disabled><span class="fx-ico">☄️</span><span>Sao băng<small>Tia sáng chạy quanh vòng, để lại vệt mờ dần phía sau</small></span></button>
+                <button type="button" class="fx-opt wifi-fx-opt" data-wfx="2" aria-pressed="false" disabled><span class="fx-ico">🌙</span><span>Thở<small>Cả vòng sáng lên rồi tối dần thật chậm, dịu mắt buổi tối</small></span></button>
+                <button type="button" class="fx-opt wifi-fx-opt" data-wfx="3" aria-pressed="false" disabled><span class="fx-ico">🔥</span><span>Lửa<small>Nhấp nháy cam · đỏ · vàng ngẫu nhiên như lửa thật</small></span></button>
+                <button type="button" class="fx-opt wifi-fx-opt" data-wfx="4" aria-pressed="false" disabled><span class="fx-ico">🌈</span><span>Cầu vồng<small>Màu chạy vòng quanh liên tục (khác nút test 5 giây)</small></span></button>
+              </div>
+            </div>
+
+            <div class="fld" style="margin-top:14px">
+              <label>Chế độ đêm &amp; báo giờ</label>
+              <div class="row" style="margin-top:2px">
+                <button type="button" class="toggle-btn" id="wifiNightToggle" aria-pressed="false" disabled><span class="pill"></span>Chế độ đêm tự động</button>
+                <button type="button" class="toggle-btn" id="wifiHourlyToggle" aria-pressed="true" disabled><span class="pill"></span>Báo giờ: chớp nhẹ mỗi giờ mới</button>
+              </div>
+              <div class="night-grid">
+                <div class="fld">
+                  <label for="wifiNightStart">Đêm bắt đầu</label>
+                  <select id="wifiNightStart" disabled>
+                    <option value="21">21:00</option>
+                    <option value="22" selected>22:00</option>
+                    <option value="23">23:00</option>
+                    <option value="0">00:00</option>
+                  </select>
+                </div>
+                <div class="fld">
+                  <label for="wifiNightEnd">Đêm kết thúc</label>
+                  <select id="wifiNightEnd" disabled>
+                    <option value="5">05:00</option>
+                    <option value="6" selected>06:00</option>
+                    <option value="7">07:00</option>
+                    <option value="8">08:00</option>
+                  </select>
+                </div>
+              </div>
+              <div class="fld" style="margin-top:10px">
+                <label for="wifiNightBright">Độ sáng ban đêm: <span id="wifiNightBrightVal">15</span> / 255</label>
+                <input type="range" id="wifiNightBright" min="3" max="80" step="1" value="15" disabled />
+              </div>
+              <div class="row" style="margin-top:10px">
+                <button class="btn ghost small" id="btnWifiNightApply" disabled>Gửi cài đặt đêm + báo giờ qua WiFi</button>
+              </div>
+              <p class="hint">Chế độ đêm: trong khung giờ đêm, đồng hồ tự hạ xuống độ sáng ban đêm (kể cả khi đang ở hiệu ứng Sao băng / Thở / Lửa), ra khỏi khung giờ thì tự sáng lại. Báo giờ: cứ sang giờ mới (07:00, 08:00…) vòng sẽ chớp vàng ấm 3 nhịp nhẹ rồi quay lại như cũ — ở chế độ đêm chớp sẽ mờ hơn để không chói.</p>
+            </div>
+
+            <div class="preview-box" aria-label="Xem trước hiệu ứng trên vòng 32 LED mô phỏng">
+              <div class="ring-preview" id="ringPreview">
+                <div class="center-label"><strong id="previewName">Đồng hồ</strong><span id="previewDesc">Xem trước chạy ngay trên trang, chưa cần gửi xuống mạch</span></div>
+              </div>
+              <p><strong>Xem trước vòng 32 LED</strong> — chọn hiệu ứng ở trên là vòng mô phỏng này chạy theo đúng kiểu đó. Khi đã kết nối WiFi, lựa chọn cũng được gửi xuống đồng hồ thật cùng lúc.</p>
+            </div>
+
+            <div class="row" style="margin-top:14px">
+              <button class="btn" id="btnWifiApply" disabled>Gửi độ sáng + màu + múi giờ</button>
+              <button class="btn ghost" id="btnWifiRainbow" disabled>Test cầu vồng</button>
+              <button class="btn ghost" id="btnWifiRestart" disabled>Khởi động lại đồng hồ</button>
+            </div>
+            <p class="hint">Điều khiển WiFi gọi thẳng tới web server trong firmware: <span class="kbd">GET /status</span>, <span class="kbd">GET /set?bright=…&amp;theme=…&amp;tz=…</span>, <span class="kbd">GET /effect?fx=1</span> (0 đồng hồ · 1 sao băng · 2 thở · 3 lửa · 4 cầu vồng), <span class="kbd">GET /night?on=1&amp;start=22&amp;end=6&amp;bright=15</span>, <span class="kbd">GET /hourly?on=1</span>, <span class="kbd">GET /rainbow</span>, <span class="kbd">GET /restart</span>. Firmware cũ chưa có các endpoint hiệu ứng này — hãy nạp lại code ở mục 4 một lần qua USB, các lần sau chỉnh qua WiFi.</p>
+            <p class="hint">Nếu bấm Kết nối mà báo lỗi dù đã đúng IP: hãy chắc chắn điện thoại/máy tính đang ở cùng WiFi với đồng hồ, và thử mở trực tiếp <span class="kbd">http://IP/status</span> trong tab mới. Một số trình duyệt chặn trang https gọi tới http trong mạng LAN (Private Network Access) — khi đó hãy tải file trang này về mở ở máy tính (file / localhost) hoặc cho phép “Insecure content” cho trang.</p>
+          </div>
+          <div>
+            <p style="margin:0 0 8px;font-weight:700;font-size:13.5px">Trạng thái đồng hồ qua WiFi</p>
+            <div style="background:var(--panel-2);border:1px solid var(--line);border-radius:11px;padding:14px;margin-bottom:10px">
+              <div class="live-clock" id="wifiClock">--:--:--</div>
+              <div style="color:var(--muted);font-size:13px;margin-top:6px" id="wifiDate">Chưa lấy được giờ từ đồng hồ</div>
+            </div>
+            <div class="stat-grid">
+              <div class="stat"><small>IP đồng hồ</small><strong class="mono" id="statIp">—</strong></div>
+              <div class="stat"><small>Sóng WiFi (RSSI)</small><strong id="statRssi">—</strong></div>
+              <div class="stat"><small>Độ sáng hiện tại</small><strong id="statBright">—</strong></div>
+              <div class="stat"><small>Chủ đề màu</small><strong id="statTheme">—</strong></div>
+              <div class="stat"><small>WiFi đang nối</small><strong class="mono" id="statSsid">—</strong></div>
+              <div class="stat"><small>Địa chỉ mở nhanh</small><strong class="mono" id="statUrl">—</strong></div>
+              <div class="stat"><small>Hiệu ứng đang chạy</small><strong id="statEffect">—</strong></div>
+              <div class="stat"><small>Chế độ đêm / Báo giờ</small><strong id="statNight">—</strong></div>
+            </div>
+            <p class="hint" style="margin-top:10px">Mẹo đặt IP cố định: vào router, mục DHCP Reservation, gán IP cố định theo MAC của Wemos (MAC xem ở Terminal khi nạp / GET_INFO) để lần sau không phải tìm lại IP.</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="layout">
+        <div class="col">
+
+          <!-- ======= TERMINAL ======= -->
+          <section class="panel" aria-labelledby="h-term">
+            <h2 id="h-term"><span class="num">1</span>Terminal Serial</h2>
+            <p class="sub">Xem log ESP8266 in ra và gửi lệnh xuống mạch theo thời gian thực — giống Serial Monitor trong Arduino IDE.</p>
+            <div class="term" id="term" aria-live="polite"></div>
+            <div class="sendbar">
+              <input type="text" id="sendInput" placeholder="Gõ lệnh rồi Enter — ví dụ: GET_INFO" autocomplete="off" spellcheck="false" disabled />
+              <select id="eolSel" aria-label="Ký tự kết thúc dòng">
+                <option value="\n" selected>LF \n</option>
+                <option value="\r\n">CRLF</option>
+                <option value="">Không</option>
+              </select>
+              <button class="btn" id="btnSend" disabled>Gửi</button>
+            </div>
+            <div class="row">
+              <button class="btn ghost small" id="btnClearTerm">Xoá log</button>
+              <button class="btn ghost small" id="btnSaveLog">Tải log .txt</button>
+              <button class="btn ghost small" id="btnScroll" aria-pressed="true">Tự cuộn: Bật</button>
+            </div>
+            <hr class="divider" />
+            <p class="sub" style="margin-bottom:10px"><strong style="color:var(--ink)">Điều khiển nhanh</strong> — gửi lệnh có sẵn của firmware đồng hồ (mục 4):</p>
+            <div class="row">
+              <button class="btn ghost small cmd-btn" data-cmd="GET_INFO" disabled>GET_INFO</button>
+              <button class="btn ghost small cmd-btn" data-cmd="TEST_RAINBOW" disabled>Test cầu vồng LED</button>
+              <button class="btn ghost small cmd-btn" data-cmd="SET_EFFECT 1" disabled>Sao băng</button>
+              <button class="btn ghost small cmd-btn" data-cmd="SET_EFFECT 2" disabled>Thở</button>
+              <button class="btn ghost small cmd-btn" data-cmd="SET_EFFECT 3" disabled>Lửa</button>
+              <button class="btn ghost small cmd-btn" data-cmd="SET_EFFECT 0" disabled>Về đồng hồ</button>
+              <button class="btn ghost small cmd-btn" data-cmd="RESTART" disabled>RESTART</button>
+              <button class="btn ghost small" id="btnHardReset" disabled>Reset cứng (chân RST)</button>
+              <button class="btn ghost small" id="btnBootloader" disabled>Vào bootloader</button>
+            </div>
+            <p class="hint">“Vào bootloader” giữ GPIO0 ở mức thấp lúc reset — dùng khi muốn nạp bằng Arduino IDE / esptool ngoài. Nạp .bin ở mục 2 thì trang tự làm bước này.</p>
+          </section>
+
+          <!-- ======= FLASH ======= -->
+          <section class="panel" aria-labelledby="h-flash">
+            <h2 id="h-flash"><span class="num">2</span>Nạp firmware (.bin)</h2>
+            <p class="sub">Nạp thẳng file <span class="kbd">.bin</span> vào flash của ESP8266 qua giao thức ROM bootloader (giống esptool, không cần cài thêm gì). File .bin lấy từ Arduino IDE: <span class="kbd">Sketch → Export Compiled Binary</span>.</p>
+            <div class="drop" id="dropZone">
+              <p style="margin:0 0 8px">Kéo thả file .bin vào đây, hoặc</p>
+              <button class="btn ghost" id="btnPickFile">Chọn file .bin…</button>
+              <input type="file" id="fileInput" accept=".bin" hidden />
+              <p class="fname" id="fileName" style="margin:10px 0 0">Chưa chọn file</p>
+            </div>
+            <div class="grid2" style="margin-top:12px">
+              <div class="fld">
+                <label for="flashSizeSel">Dung lượng flash <span>(Wemos D1 Mini = 4MB)</span></label>
+                <select id="flashSizeSel">
+                  <option value="4194304" selected>4 MB</option>
+                  <option value="2097152">2 MB</option>
+                  <option value="1048576">1 MB</option>
+                  <option value="524288">512 KB</option>
+                </select>
+              </div>
+              <div class="fld">
+                <label for="offsetInput">Địa chỉ nạp <span>(app thường là 0x00000)</span></label>
+                <input type="text" id="offsetInput" value="0x00000" spellcheck="false" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:14px">
+              <button class="btn" id="btnFlash" disabled>Nạp firmware</button>
+              <button class="btn danger" id="btnErase" disabled>Xoá toàn bộ flash</button>
+            </div>
+            <div class="progress" id="flashProg" style="margin-top:12px"><div id="flashProgFill"></div></div>
+            <p class="flashstat" id="flashStat"></p>
+            <div class="msg" id="flashMsg" role="status"></div>
+            <p class="hint">Khi nạp, trang tự đưa mạch vào bootloader, đồng bộ (sync), ghi từng khối 16KB và kiểm tra lại bằng MD5. Tốc độ ở 115200 baud: file ~500KB mất khoảng 1 phút. Cần kết nối ở baud 115200.</p>
+          </section>
+        </div>
+
+        <div class="col">
+
+          <!-- ======= CONFIG ======= -->
+          <section class="panel" aria-labelledby="h-cfg">
+            <h2 id="h-cfg"><span class="num">3</span>Điều chỉnh đồng hồ (qua Serial / vào code)</h2>
+            <p class="sub">Đang cắm mạch qua USB thì gửi cấu hình xuống qua Serial ở đây. Khi không cắm cáp, dùng panel <strong>Điều khiển qua WiFi</strong> ở trên cùng. Hoặc sửa ở đây rồi cập nhật vào code để nạp lại.</p>
+            <div class="grid2">
+              <div class="fld">
+                <label for="cfgSsid">Tên WiFi (SSID)</label>
+                <input type="text" id="cfgSsid" placeholder="Tên mạng WiFi nhà bạn" autocomplete="off" />
+              </div>
+              <div class="fld">
+                <label for="cfgPass">Mật khẩu WiFi</label>
+                <input type="password" id="cfgPass" placeholder="Mật khẩu WiFi" autocomplete="off" />
+              </div>
+              <div class="fld">
+                <label for="cfgTz">Múi giờ</label>
+                <select id="cfgTz">
+                  <option value="7" selected>UTC+7 — Việt Nam</option>
+                  <option value="8">UTC+8</option>
+                  <option value="9">UTC+9 — Nhật / Hàn</option>
+                  <option value="0">UTC+0</option>
+                  <option value="1">UTC+1</option>
+                  <option value="-5">UTC−5</option>
+                  <option value="-8">UTC−8</option>
+                </select>
+              </div>
+              <div class="fld">
+                <label for="cfgPin">Chân data LED <span>(DIN của vòng LED)</span></label>
+                <select id="cfgPin">
+                  <option value="D2" selected>D2 (GPIO4) — chân bạn đang dùng thực tế</option>
+                  <option value="D4">D4 (GPIO2)</option>
+                  <option value="D1">D1 (GPIO5)</option>
+                  <option value="D3">D3 (GPIO0)</option>
+                </select>
+              </div>
+            </div>
+            <div class="fld" style="margin-top:12px">
+              <label for="cfgBright">Độ sáng vòng LED: <span id="brightVal">80</span> / 255</label>
+              <input type="range" id="cfgBright" min="5" max="255" step="1" value="80" />
+            </div>
+            <div class="fld" style="margin-top:6px">
+              <label>Chủ đề màu kim (giờ · phút · giây)</label>
+              <div class="themes" id="themeBox">
+                <button type="button" class="theme-opt" data-theme="0" aria-pressed="true">
+                  <span class="dots"><i style="background:#ff6b35"></i><i style="background:#2ec4b6"></i><i style="background:#ffd23f"></i></span>Hoàng hôn
+                </button>
+                <button type="button" class="theme-opt" data-theme="1" aria-pressed="false">
+                  <span class="dots"><i style="background:#4cc9f0"></i><i style="background:#4361ee"></i><i style="background:#f72585"></i></span>Neon đêm
+                </button>
+                <button type="button" class="theme-opt" data-theme="2" aria-pressed="false">
+                  <span class="dots"><i style="background:#ff2a2a"></i><i style="background:#2aff2a"></i><i style="background:#2a6bff"></i></span>RGB cổ điển
+                </button>
+                <button type="button" class="theme-opt" data-theme="3" aria-pressed="false">
+                  <span class="dots"><i style="background:#ffffff"></i><i style="background:#ffaa00"></i><i style="background:#ff2222"></i></span>Trắng ấm
+                </button>
+              </div>
+            </div>
+            <div class="fld" style="margin-top:14px">
+              <label>Hiệu ứng vòng LED <span>(gửi qua Serial / ghi vào code)</span></label>
+              <div class="fx-grid" id="cfgFxBox">
+                <button type="button" class="fx-opt cfg-fx-opt" data-cfx="0" aria-pressed="true"><span class="fx-ico">🕐</span><span>Đồng hồ<small>Kim giờ · phút · giây</small></span></button>
+                <button type="button" class="fx-opt cfg-fx-opt" data-cfx="1" aria-pressed="false"><span class="fx-ico">☄️</span><span>Sao băng<small>Tia sáng + vệt mờ phía sau</small></span></button>
+                <button type="button" class="fx-opt cfg-fx-opt" data-cfx="2" aria-pressed="false"><span class="fx-ico">🌙</span><span>Thở<small>Sáng lên · tối dần thật chậm</small></span></button>
+                <button type="button" class="fx-opt cfg-fx-opt" data-cfx="3" aria-pressed="false"><span class="fx-ico">🔥</span><span>Lửa<small>Nhấp nháy cam · đỏ · vàng</small></span></button>
+                <button type="button" class="fx-opt cfg-fx-opt" data-cfx="4" aria-pressed="false"><span class="fx-ico">🌈</span><span>Cầu vồng<small>Màu chạy vòng quanh liên tục</small></span></button>
+              </div>
+            </div>
+            <div class="fld" style="margin-top:12px">
+              <label>Chế độ đêm &amp; báo giờ <span>(gửi qua Serial / ghi vào code)</span></label>
+              <div class="row" style="margin-top:2px">
+                <button type="button" class="toggle-btn" id="cfgNightToggle" aria-pressed="false"><span class="pill"></span>Chế độ đêm tự động</button>
+                <button type="button" class="toggle-btn" id="cfgHourlyToggle" aria-pressed="true"><span class="pill"></span>Báo giờ chớp mỗi giờ mới</button>
+              </div>
+              <div class="night-grid">
+                <div class="fld">
+                  <label for="cfgNightStart">Đêm bắt đầu</label>
+                  <select id="cfgNightStart"><option value="21">21:00</option><option value="22" selected>22:00</option><option value="23">23:00</option><option value="0">00:00</option></select>
+                </div>
+                <div class="fld">
+                  <label for="cfgNightEnd">Đêm kết thúc</label>
+                  <select id="cfgNightEnd"><option value="5">05:00</option><option value="6" selected>06:00</option><option value="7">07:00</option><option value="8">08:00</option></select>
+                </div>
+              </div>
+              <div class="fld" style="margin-top:10px">
+                <label for="cfgNightBright">Độ sáng ban đêm: <span id="cfgNightBrightVal">15</span> / 255</label>
+                <input type="range" id="cfgNightBright" min="3" max="80" step="1" value="15" />
+              </div>
+            </div>
+            <div class="row" style="margin-top:14px">
+              <button class="btn" id="btnSendCfg" disabled>Gửi cấu hình qua Serial</button>
+              <button class="btn ghost" id="btnApplyCode">Cập nhật vào code ↓</button>
+            </div>
+            <div class="msg" id="cfgMsg" role="status"></div>
+            <p class="hint">Gửi qua Serial có tác dụng ngay khi đồng hồ đang chạy (độ sáng, màu, múi giờ). Riêng WiFi mới sẽ được mạch dùng để kết nối lại; muốn lưu bền vào firmware thì cập nhật vào code rồi nạp lại.</p>
+          </section>
+
+          <!-- ======= CODE ======= -->
+          <section class="panel" aria-labelledby="h-code">
+            <h2 id="h-code"><span class="num">4</span>Code đồng hồ (Arduino) — có web server WiFi</h2>
+            <p class="sub">Sketch đầy đủ cho Wemos D1 Mini + vòng WS2812B 32 LED, chân data <strong>D2 (GPIO4)</strong>: lấy giờ NTP qua WiFi, kim chạy mượt bằng nội suy sáng giữa 2 LED kề, <strong>5 hiệu ứng: đồng hồ · sao băng · thở · lửa · cầu vồng</strong>, <strong>chế độ đêm tự tối sau 22:00 (chỉnh được)</strong> và <strong>báo giờ chớp nhẹ mỗi giờ mới</strong>, nhận lệnh Serial (SET_EFFECT, SET_NIGHT, SET_HOURLY…), <strong>mở web server ở cổng 80 để trang này điều khiển qua WiFi</strong> (GET /status, /set, /effect, /night, /hourly, /rainbow, /restart, có CORS), và cập nhật OTA qua WiFi sau lần nạp đầu. Cần nạp lại bản code này một lần qua USB thì các hiệu ứng mới có trên mạch thật.</p>
+            <textarea class="code" id="codeBox" readonly spellcheck="false" aria-label="Code Arduino cho ESP8266"></textarea>
+            <div class="row" style="margin-top:10px">
+              <button class="btn" id="btnCopyCode">Chép code</button>
+              <button class="btn ghost" id="btnDownloadCode">Tải file .ino</button>
+            </div>
+            <div class="msg" id="codeMsg" role="status"></div>
+            <p class="hint">Cách nạp bằng Arduino IDE: cài board <strong>esp8266 by ESP8266 Community</strong> + thư viện <strong>Adafruit NeoPixel</strong>, chọn board <em>LOLIN(WEMOS) D1 R2 &amp; mini</em>, chọn đúng cổng COM rồi Upload. Muốn nạp ngay trên trang này: <em>Sketch → Export Compiled Binary</em> để lấy file .bin rồi dùng mục 2.</p>
+            <p class="hint"><strong>Khởi động nhanh (đã sửa lỗi chờ WiFi lâu):</strong> bản code này sáng LED <strong>ngay khi bật nguồn</strong> — vòng LED chạy hiệu ứng khởi động và hiện đồng hồ trước, WiFi/NTP kết nối ở nền (timeout WiFi ~10 giây, cửa sổ NTP 5 giây, tự thử lại trong loop). Chưa đồng bộ được NTP thì đồng hồ chạy tạm bằng giờ nội bộ tính từ giờ biên dịch code, có mạng là tự khớp giờ thật — không còn cảnh cấp nguồn mà vòng LED tối om chờ mạng nữa.</p>
+          </section>
+        </div>
+      </div>
+
+      <!-- ======= GUIDE ======= -->
+      <div class="layout" style="margin-top:16px">
+        <section class="panel" aria-labelledby="h-steps">
+          <h2 id="h-steps">Quy trình nạp &amp; chỉnh sửa mỗi khi cần</h2>
+          <p class="sub">Bốn bước này là vòng lặp bạn sẽ dùng lại mỗi lần muốn thay đổi đồng hồ.</p>
+          <ol class="steps">
+            <li><span class="n"></span><p><strong>Nạp firmware WiFi một lần qua USB:</strong> chép code ở mục 4 (đã có web server) vào Arduino IDE, cài thư viện <em>Adafruit NeoPixel</em> (ESP8266WebServer có sẵn trong core ESP8266), chọn board LOLIN(WEMOS) D1 R2 &amp; mini, chân LED đã đặt sẵn D2, rồi Upload. Hoặc Export .bin và nạp ở mục 2.</p></li>
+            <li><span class="n"></span><p><strong>Lấy IP của đồng hồ:</strong> mở Serial Monitor 115200, bấm RST, mạch sẽ in “Da ket noi, IP: 192.168.x.x” và “Dieu khien WiFi: http://192.168.x.x/”. Hoặc gửi <span class="kbd">GET_INFO</span> ở mục 1.</p></li>
+            <li><span class="n"></span><p><strong>Điều khiển qua WiFi hằng ngày:</strong> điện thoại/máy tính nối cùng WiFi nhà, mở trang này, nhập IP đó vào panel WiFi ở trên cùng, bấm “Kết nối qua WiFi” — kéo độ sáng, đổi màu, test cầu vồng là đồng hồ đổi ngay, không cần cáp.</p></li>
+            <li><span class="n"></span><p><strong>Khi cần cắm cáp:</strong> cắm USB, bấm “Kết nối ESP8266”, chọn baud 115200 để xem log, gửi lệnh Serial ở mục 1, hoặc nạp lại firmware ở mục 2. Sau này cũng có thể nạp qua OTA (cổng mạng <span class="kbd">dong-ho-led</span> trong Arduino IDE).</p></li>
+          </ol>
+          <hr class="divider" />
+          <h2 style="font-size:15.5px">Đấu dây nhắc nhanh</h2>
+          <table class="wire">
+            <tr><th>Nguồn / chân</th><th>Nối tới</th></tr>
+            <tr><td>D2 (GPIO4)</td><td>Qua điện trở 470Ω → chân DIN của vòng LED — chân thực tế bạn đang dùng</td></tr>
+            <tr><td>5V (nguồn 5V 2A)</td><td>Chân 5V của vòng LED và chân 5V của Wemos</td></tr>
+            <tr><td>GND</td><td>GND vòng LED + GND Wemos + cực âm nguồn (chung mass)</td></tr>
+            <tr><td>Tụ 1000µF</td><td>Mắc song song +/− ngay đầu cấp nguồn cho vòng LED</td></tr>
+          </table>
+        </section>
+
+        <section class="panel" aria-labelledby="h-faq">
+          <h2 id="h-faq">Khi gặp trục trặc</h2>
+          <p class="sub">Các lỗi hay gặp nhất khi kết nối và nạp ESP8266.</p>
+          <details>
+            <summary>Bấm Kết nối mà không thấy cổng nào</summary>
+            <p>Kiểm tra cáp USB — nhiều cáp sạc không có đường data. Thử cổng USB khác. Nếu cổng vẫn không hiện, máy thiếu driver: Wemos D1 Mini dùng chip CP210x (bản clone có thể là CH340), cài driver tương ứng rồi cắm lại. Cũng nhớ mở trang bằng Chrome/Edge — Safari và Firefox không có Web Serial.</p>
+          </details>
+          <details>
+            <summary>Nạp .bin báo không đồng bộ được (sync)</summary>
+            <p>Trang đã tự reset mạch vào bootloader bằng chân DTR/RTS. Nếu vẫn lỗi: giữ nút FLASH (GPIO0) trên mạch trong lúc bấm Nạp, thả ra khi thanh tiến trình bắt đầu chạy. Đảm bảo baud đang ở 115200 và không có chương trình nào khác (Arduino IDE, PuTTY) đang giữ cổng COM.</p>
+          </details>
+          <details>
+            <summary>Terminal toàn ký tự lạ</summary>
+            <p>Sai baud rate. Log chạy của firmware dùng 115200; riêng dòng log boot của ROM ESP8266 dùng 74880 — chọn đúng tốc độ ở thanh trên cùng rồi kết nối lại.</p>
+          </details>
+          <details>
+            <summary>Cấp nguồn mà LED mãi mới sáng (bản code cũ)</summary>
+            <p>Bản code cũ chờ kết nối WiFi xong mới bật LED, WiFi chậm là vòng tối om cả chục giây. Bản code ở mục 4 đã sửa: LED sáng ngay khi bật nguồn bằng giờ nội bộ, WiFi/NTP chạy nền không chặn và tự đồng bộ lại trong loop. Nếu mạch của bạn vẫn chậm sáng, nghĩa là đang chạy firmware cũ — nạp lại bản code mới ở mục 4 một lần qua USB.</p>
+          </details>
+          <details>
+            <summary>Nạp xong mà LED không sáng / giờ sai</summary>
+            <p>Kiểm tra lại chiều data: DIN là đầu vào của vòng LED, data đi từ D2 (GPIO4) qua điện trở 470Ω. Giờ sai thường do chưa kết nối được WiFi hoặc sai múi giờ — gửi <code class="inl">GET_INFO</code> ở Terminal để xem trạng thái WiFi và giờ hiện tại mạch đang có, hoặc bấm “Kết nối qua WiFi” ở trên để xem trạng thái.</p>
+          </details>
+          <details>
+            <summary>Đang nạp thì mất kết nối USB</summary>
+            <p>Đừng lo: nạp dở chỉ làm hỏng firmware đang ghi, không hỏng mạch. Cắm lại cáp, kết nối lại và nạp lại file .bin từ đầu — ROM bootloader của ESP8266 luôn còn đó.</p>
+          </details>
+        </section>
+      </div>
+
+      <p class="foot">Trang này giao tiếp trực tiếp giữa trình duyệt và mạch: qua Web Serial (USB) để nạp / xem log, và qua HTTP trong mạng LAN để điều khiển đồng hồ qua WiFi — code và file .bin không rời khỏi máy của bạn. Firmware nạp qua ROM bootloader gốc của ESP8266, tương thích Wemos D1 Mini (ESP8266EX, flash 4MB), chân LED D2 (GPIO4).</p>
+    </div>
+
+    <script>
+      "use strict";
+      /* ================= Helpers ================= */
+      const $ = (id) => document.getElementById(id);
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      function u32le(v) { return new Uint8Array([v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff]); }
+      function concatBytes() {
+        let len = 0; for (const a of arguments) len += a.length;
+        const out = new Uint8Array(len); let o = 0;
+        for (const a of arguments) { out.set(a, o); o += a.length; }
+        return out;
+      }
+      function hex2(v, w) { return "0x" + (v >>> 0).toString(16).padStart(w || 2, "0"); }
+      function fmtSize(n) {
+        if (n >= 1048576) return (n / 1048576).toFixed(2) + " MB";
+        if (n >= 1024) return (n / 1024).toFixed(1) + " KB";
+        return n + " byte";
+      }
+      function download(name, blob) {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob); a.download = name;
+        document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
+      }
+      function showMsg(el, text, kind) {
+        el.textContent = text;
+        el.className = "msg show " + (kind || "");
+        if (kind === "ok") setTimeout(() => { if (el.textContent === text) el.className = "msg"; }, 6000);
+      }
+
+      /* ================= MD5 (for flash verification) ================= */
+      function md5hex(bytes) {
+        const S = [7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22, 5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20, 4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23, 6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+        const K = new Uint32Array(64);
+        for (let i = 0; i < 64; i++) K[i] = Math.floor(Math.abs(Math.sin(i + 1)) * 4294967296);
+        const bitLen = bytes.length * 8;
+        const padded = new Uint8Array(((bytes.length + 9 + 63) >> 6) << 6);
+        padded.set(bytes); padded[bytes.length] = 0x80;
+        const dv = new DataView(padded.buffer);
+        dv.setUint32(padded.length - 8, bitLen >>> 0, true);
+        dv.setUint32(padded.length - 4, Math.floor(bitLen / 4294967296), true);
+        let a0 = 0x67452301, b0 = 0xefcdab89, c0 = 0x98badcfe, d0 = 0x10325476;
+        const M = new Uint32Array(16);
+        for (let off = 0; off < padded.length; off += 64) {
+          for (let i = 0; i < 16; i++) M[i] = dv.getUint32(off + i * 4, true);
+          let A = a0, B = b0, C = c0, D = d0;
+          for (let i = 0; i < 64; i++) {
+            let F, g;
+            if (i < 16) { F = (B & C) | (~B & D); g = i; }
+            else if (i < 32) { F = (D & B) | (~D & C); g = (5 * i + 1) % 16; }
+            else if (i < 48) { F = B ^ C ^ D; g = (3 * i + 5) % 16; }
+            else { F = C ^ (B | ~D); g = (7 * i) % 16; }
+            const tmp = D; D = C; C = B;
+            const sum = (A + F + K[i] + M[g]) >>> 0;
+            B = (B + (((sum << S[i]) | (sum >>> (32 - S[i]))) >>> 0)) >>> 0;
+            A = tmp;
+          }
+          a0 = (a0 + A) >>> 0; b0 = (b0 + B) >>> 0; c0 = (c0 + C) >>> 0; d0 = (d0 + D) >>> 0;
+        }
+        let out = "";
+        for (const v of [a0, b0, c0, d0]) for (let i = 0; i < 4; i++) out += ((v >>> (i * 8)) & 0xff).toString(16).padStart(2, "0");
+        return out;
+      }
+
+      /* ================= Terminal ================= */
+      const termEl = $("term");
+      let autoScroll = true;
+      let logText = "";
+      function termWrite(text, cls) {
+        if (!text) return;
+        const span = document.createElement("span");
+        if (cls) span.className = cls;
+        span.textContent = text;
+        termEl.appendChild(span);
+        logText += text;
+        while (termEl.childNodes.length > 600) termEl.removeChild(termEl.firstChild);
+        if (autoScroll) termEl.scrollTop = termEl.scrollHeight;
+      }
+      function termSys(text) { termWrite(text.endsWith("\n") ? text : text + "\n", "sys"); }
+      termSys("Sẵn sàng. Bấm “Kết nối ESP8266” để bắt đầu.");
+      $("btnClearTerm").addEventListener("click", () => { termEl.textContent = ""; logText = ""; });
+      $("btnSaveLog").addEventListener("click", () => download("esp8266-log.txt", new Blob([logText], { type: "text/plain" })));
+      $("btnScroll").addEventListener("click", (e) => {
+        autoScroll = !autoScroll;
+        e.currentTarget.setAttribute("aria-pressed", String(autoScroll));
+        e.currentTarget.textContent = "Tự cuộn: " + (autoScroll ? "Bật" : "Tắt");
+      });
+
+      /* ================= Serial core ================= */
+      let port = null, reader = null, writer = null;
+      let connected = false, flashBusy = false;
+      let rxBuf = new Uint8Array(0);
+      let rxWaiters = [];
+      const decoder = new TextDecoder();
+      let termTimer = null;
+
+      function rxPush(chunk) {
+        const merged = new Uint8Array(rxBuf.length + chunk.length);
+        merged.set(rxBuf); merged.set(chunk, rxBuf.length);
+        rxBuf = merged;
+        const w = rxWaiters; rxWaiters = [];
+        for (const f of w) f();
+      }
+      function rxWait(ms) {
+        return new Promise((res) => {
+          const t = setTimeout(() => res(false), ms);
+          rxWaiters.push(() => { clearTimeout(t); res(true); });
+        });
+      }
+      async function rxByte(deadline) {
+        for (;;) {
+          if (rxBuf.length) { const b = rxBuf[0]; rxBuf = rxBuf.slice(1); return b; }
+          const remain = deadline - Date.now();
+          if (remain <= 0) throw new Error("Hết thời gian chờ phản hồi từ chip (timeout)");
+          await rxWait(remain);
+        }
+      }
+      function pumpTerminal() {
+        if (!connected || flashBusy || !rxBuf.length) return;
+        const data = rxBuf; rxBuf = new Uint8Array(0);
+        termWrite(decoder.decode(data, { stream: true }));
+      }
+      async function serialWrite(bytes) {
+        if (!writer) throw new Error("Chưa kết nối cổng serial");
+        await writer.write(bytes);
+      }
+      async function sendText(text) {
+        const eol = $("eolSel").value.replace("\\n", "\n").replace("\\r", "\r");
+        await serialWrite(new TextEncoder().encode(text + eol));
+        termWrite("> " + text + "\n", "tx");
+      }
+
+      function setConnectedUI(on) {
+        connected = on;
+        $("connDot").className = "dot" + (on ? " on" : "");
+        $("connText").textContent = on ? "Đã kết nối" : "Chưa kết nối";
+        if (!on) $("connSub").textContent = "Cắm Wemos D1 Mini vào cổng USB của máy tính / điện thoại";
+        $("btnConnect").disabled = on;
+        $("btnDisconnect").disabled = !on;
+        $("baudSel").disabled = on;
+        $("sendInput").disabled = !on;
+        $("btnSend").disabled = !on;
+        $("btnHardReset").disabled = !on;
+        $("btnBootloader").disabled = !on;
+        document.querySelectorAll(".cmd-btn").forEach((b) => (b.disabled = !on));
+        $("btnSendCfg").disabled = !on;
+        updateFlashButtons();
+      }
+
+      $("btnConnect").addEventListener("click", async () => {
+        if (!("serial" in navigator)) { $("serialBanner").classList.add("show"); return; }
+        try {
+          port = await navigator.serial.requestPort();
+          const baud = parseInt($("baudSel").value, 10);
+          await port.open({ baudRate: baud, bufferSize: 65536 });
+          writer = port.writable.getWriter();
+          reader = port.readable.getReader();
+          rxBuf = new Uint8Array(0);
+          setConnectedUI(true);
+          const info = port.getInfo ? port.getInfo() : {};
+          const chipNames = { 0x10c4: "CP210x (Silicon Labs)", 0x1a86: "CH340 (WCH)", 0x0403: "FTDI", 0x067b: "PL2303 (Prolific)" };
+          const chipName = chipNames[info.usbVendorId] || (info.usbVendorId ? "USB VID " + hex2(info.usbVendorId, 4) : "cổng serial");
+          $("connSub").textContent = chipName + " · " + baud + " baud";
+          termSys("Đã mở cổng (" + chipName + ") ở " + baud + " baud.");
+          termTimer = setInterval(pumpTerminal, 90);
+          (async () => {
+            try {
+              for (;;) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                if (value && value.length) rxPush(value);
+              }
+            } catch (e) { /* port closed */ }
+          })();
+        } catch (e) {
+          if (e && e.name !== "NotFoundError") termWrite("Lỗi kết nối: " + e.message + "\n", "err");
+          port = null;
+        }
+      });
+
+      async function disconnect() {
+        flashBusy = false;
+        if (termTimer) { clearInterval(termTimer); termTimer = null; }
+        try { if (reader) await reader.cancel(); } catch (e) {}
+        try { if (reader) reader.releaseLock(); } catch (e) {}
+        try { if (writer) writer.releaseLock(); } catch (e) {}
+        reader = null; writer = null;
+        try { if (port) await port.close(); } catch (e) {}
+        port = null;
+        setConnectedUI(false);
+        termSys("Đã ngắt kết nối.");
+      }
+      $("btnDisconnect").addEventListener("click", disconnect);
+      if ("serial" in navigator) {
+        navigator.serial.addEventListener("disconnect", (e) => {
+          if (port && e.target === port) disconnect();
+        });
+      } else {
+        $("serialBanner").classList.add("show");
+        $("btnConnect").disabled = true;
+      }
+
+      /* ---- Send box & quick commands ---- */
+      async function doSend() {
+        const v = $("sendInput").value;
+        if (!v || !connected) return;
+        try { await sendText(v); $("sendInput").value = ""; }
+        catch (e) { termWrite("Lỗi gửi: " + e.message + "\n", "err"); }
+      }
+      $("btnSend").addEventListener("click", doSend);
+      $("sendInput").addEventListener("keydown", (e) => { if (e.key === "Enter") doSend(); });
+      document.querySelectorAll(".cmd-btn").forEach((b) =>
+        b.addEventListener("click", async () => {
+          try { await sendText(b.dataset.cmd); } catch (e) { termWrite("Lỗi gửi: " + e.message + "\n", "err"); }
+        })
+      );
+
+      /* ---- Reset helpers (Wemos D1 Mini auto-reset circuit) ---- */
+      async function setSignals(dtr, rts) {
+        await port.setSignals({ dataTerminalReady: dtr, requestToSend: rts });
+      }
+      async function hardResetPulse() {
+        await setSignals(false, true);
+        await sleep(120);
+        await setSignals(false, false);
+      }
+      $("btnHardReset").addEventListener("click", async () => {
+        if (!connected) return;
+        try { await hardResetPulse(); termSys("Đã reset cứng — firmware đang khởi động lại."); }
+        catch (e) { termWrite("Lỗi reset: " + e.message + "\n", "err"); }
+      });
+      $("btnBootloader").addEventListener("click", async () => {
+        if (!connected) return;
+        try {
+          await setSignals(false, true); await sleep(100);
+          await setSignals(true, false); await sleep(50);
+          await setSignals(false, false);
+          termSys("Đã đưa mạch vào bootloader (GPIO0 = LOW khi reset). Nạp bằng Arduino IDE / esptool ngay bây giờ, hoặc reset cứng để chạy lại firmware.");
+        } catch (e) { termWrite("Lỗi: " + e.message + "\n", "err"); }
+      });
+    </script>
+    <script>
+      "use strict";
+      /* ================= ESP8266 ROM bootloader flasher (SLIP) =================
+         Implements the same serial protocol esptool uses with --no-stub:
+         SYNC, FLASH_BEGIN, FLASH_DATA, FLASH_END, SPI_FLASH_MD5, READ_REG. */
+      const OP_SYNC = 0x08, OP_FLASH_BEGIN = 0x02, OP_FLASH_DATA = 0x03,
+            OP_FLASH_END = 0x04, OP_READ_REG = 0x0a, OP_FLASH_MD5 = 0x13;
+      const FLASH_WRITE_SIZE = 0x4000; // 16 KB blocks, as the ESP8266 ROM expects
+      const FLASH_SECTOR = 0x1000;
+
+      function slipEncode(data) {
+        const out = [0xc0];
+        for (const b of data) {
+          if (b === 0xdb) out.push(0xdb, 0xdd);
+          else if (b === 0xc0) out.push(0xdb, 0xdc);
+          else out.push(b);
+        }
+        out.push(0xc0);
+        return new Uint8Array(out);
+      }
+      async function slipReadFrame(timeoutMs) {
+        const deadline = Date.now() + timeoutMs;
+        const frame = [];
+        let started = false;
+        for (;;) {
+          const b = await rxByte(deadline);
+          if (b === 0xc0) {
+            if (started && frame.length) return new Uint8Array(frame);
+            started = true; frame.length = 0; continue;
+          }
+          if (!started) continue;
+          if (b === 0xdb) {
+            const b2 = await rxByte(deadline);
+            if (b2 === 0xdc) frame.push(0xc0);
+            else if (b2 === 0xdd) frame.push(0xdb);
+            else frame.push(b2);
+          } else frame.push(b);
+        }
+      }
+      /* Send a command (op=null only reads the next response packet).
+         Returns { value, data } where data excludes the 2 status bytes,
+         which are validated when respLen is given. */
+      async function espCommand(op, data, chk, timeout, respLen) {
+        data = data || new Uint8Array(0); chk = chk || 0; timeout = timeout || 3000;
+        if (op !== null && op !== undefined) {
+          const pkt = new Uint8Array(8 + data.length);
+          pkt[0] = 0x00; pkt[1] = op;
+          pkt[2] = data.length & 0xff; pkt[3] = (data.length >>> 8) & 0xff;
+          pkt[4] = chk & 0xff; pkt[5] = (chk >>> 8) & 0xff; pkt[6] = (chk >>> 16) & 0xff; pkt[7] = (chk >>> 24) & 0xff;
+          pkt.set(data, 8);
+          await serialWrite(slipEncode(pkt));
+        }
+        const deadline = Date.now() + timeout;
+        for (let i = 0; i < 100; i++) {
+          const p = await slipReadFrame(Math.max(1, deadline - Date.now()));
+          if (p.length < 8 || p[0] !== 0x01) continue;
+          const opRet = p[1];
+          const value = (p[4] | (p[5] << 8) | (p[6] << 16) | (p[7] << 24)) >>> 0;
+          const body = p.slice(8);
+          if (op === null || op === undefined || opRet === op) {
+            if (respLen !== undefined && respLen !== null) {
+              if (body.length < respLen + 2) {
+                if (body.length >= 1 && body[0] !== 0)
+                  throw new Error("Chip báo lỗi " + hex2(body[1] || 0));
+                throw new Error("Phản hồi từ chip quá ngắn");
+              }
+              const st = body[respLen];
+              if (st !== 0) throw new Error("Lệnh thất bại, mã lỗi " + hex2(body[respLen + 1] || 0));
+              return { value: value, data: body.slice(0, respLen) };
+            }
+            return { value: value, data: body };
+          }
+          if (body.length >= 2 && body[0] !== 0 && body[1] === 0x05)
+            throw new Error("Chip không hỗ trợ lệnh này");
+        }
+        throw new Error("Phản hồi không hợp lệ từ chip");
+      }
+      const espCheck = (op, data, chk, timeout) => espCommand(op, data, chk, timeout, 0);
+
+      async function classicResetToBootloader() {
+        // Same sequence as esptool's ClassicReset for NodeMCU/Wemos boards.
+        await setSignals(false, true); await sleep(100);
+        await setSignals(true, false); await sleep(50);
+        await setSignals(false, false);
+      }
+      async function espSync() {
+        const cmd = new Uint8Array(36);
+        cmd[0] = 0x07; cmd[1] = 0x07; cmd[2] = 0x12; cmd[3] = 0x20;
+        for (let i = 0; i < 32; i++) cmd[4 + i] = 0x55;
+        await espCommand(OP_SYNC, cmd, 0, 1200);
+        // The ROM answers SYNC with several packets — drain the rest.
+        try { for (let i = 0; i < 7; i++) await espCommand(null, null, 0, 150); } catch (e) {}
+      }
+      async function enterBootloader() {
+        rxBuf = new Uint8Array(0);
+        let lastErr = null;
+        for (let attempt = 1; attempt <= 5; attempt++) {
+          await classicResetToBootloader();
+          try { await espSync(); return; }
+          catch (e) { lastErr = e; termSys("Đồng bộ lần " + attempt + " chưa được, thử lại…"); }
+        }
+        throw new Error("Không đồng bộ (sync) được với ESP8266: " + (lastErr ? lastErr.message : "") +
+          " — thử giữ nút FLASH trên mạch khi bấm Nạp, và chắc chắn không chương trình nào khác đang giữ cổng.");
+      }
+      async function readReg(addr) {
+        const r = await espCheck(OP_READ_REG, u32le(addr), 0, 3000);
+        return r.value >>> 0;
+      }
+      async function readChipInfo() {
+        try {
+          const ef0 = await readReg(0x3ff00050);
+          const ef1 = await readReg(0x3ff00054);
+          const ef2 = await readReg(0x3ff00058);
+          const ef3 = await readReg(0x3ff0005c);
+          const is8285 = ((ef0 & (1 << 4)) | (ef2 & (1 << 16))) !== 0;
+          const mac = new Uint8Array(6);
+          if (ef3 !== 0) { mac[0] = (ef3 >>> 16) & 0xff; mac[1] = (ef3 >>> 8) & 0xff; mac[2] = ef3 & 0xff; }
+          else if (((ef1 >>> 16) & 0xff) === 0) { mac[0] = 0x18; mac[1] = 0xfe; mac[2] = 0x34; }
+          else if (((ef1 >>> 16) & 0xff) === 1) { mac[0] = 0xac; mac[1] = 0xd0; mac[2] = 0x74; }
+          mac[3] = (ef1 >>> 8) & 0xff; mac[4] = ef1 & 0xff; mac[5] = (ef0 >>> 24) & 0xff;
+          const macStr = Array.from(mac, (b) => b.toString(16).padStart(2, "0")).join(":");
+          termWrite("Chip: " + (is8285 ? "ESP8285" : "ESP8266EX") + " · MAC: " + macStr + "\n", "ok");
+          $("connSub").textContent = (is8285 ? "ESP8285" : "ESP8266EX") + " · MAC " + macStr + " · bootloader ROM";
+          return true;
+        } catch (e) {
+          termSys("Đã vào bootloader (không đọc được eFuse, bỏ qua).");
+          return false;
+        }
+      }
+      /* ESP8266 ROM erase-size workaround (same formula as esptool). */
+      function esp8266EraseSize(offset, size) {
+        const sectorsPerBlock = 16;
+        const numSectors = Math.ceil(size / FLASH_SECTOR);
+        const startSector = Math.floor(offset / FLASH_SECTOR);
+        let headSectors = sectorsPerBlock - (startSector % sectorsPerBlock);
+        if (numSectors < headSectors) headSectors = numSectors;
+        if (numSectors < 2 * headSectors) return Math.floor((numSectors + 1) / 2) * FLASH_SECTOR;
+        return (numSectors - headSectors) * FLASH_SECTOR;
+      }
+      async function flashBegin(eraseSize, numBlocks, offset, timeoutMs) {
+        const pkt = concatBytes(u32le(eraseSize), u32le(numBlocks), u32le(FLASH_WRITE_SIZE), u32le(offset), u32le(0));
+        await espCheck(OP_FLASH_BEGIN, pkt, 0, timeoutMs);
+      }
+      async function flashDataBlock(block, seq) {
+        let chk = 0xef;
+        for (const b of block) chk ^= b;
+        const pkt = concatBytes(u32le(block.length), u32le(seq), u32le(0), u32le(0), block);
+        await espCheck(OP_FLASH_DATA, pkt, chk, 10000);
+      }
+      async function flashEnd(reboot) {
+        await espCheck(OP_FLASH_END, u32le(reboot ? 0 : 1), 0, 3000);
+      }
+      async function flashMd5(addr, size) {
+        const pkt = concatBytes(u32le(addr), u32le(size), u32le(0), u32le(0));
+        const timeout = Math.max(5000, Math.min(60000, Math.round(size / 1000000 * 20000)));
+        const r = await espCommand(OP_FLASH_MD5, pkt, 0, timeout, null);
+        const body = r.data;
+        // ROM returns the digest as 32 ASCII hex chars (stub returns 16 raw bytes).
+        if (body.length >= 32) {
+          const s = new TextDecoder().decode(body.slice(0, 32));
+          if (/^[0-9a-fA-F]{32}$/.test(s)) return s.toLowerCase();
+        }
+        if (body.length >= 16) return Array.from(body.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
+        throw new Error("Không đọc được MD5 từ chip");
+      }
+
+      /* ================= Flash UI ================= */
+      let fwFile = null, fwBytes = null, fwWarnArmed = false, eraseArmed = false;
+      const dropZone = $("dropZone");
+      function updateFlashButtons() {
+        $("btnFlash").disabled = !(connected && fwBytes && !flashBusy);
+        $("btnErase").disabled = !(connected && !flashBusy);
+      }
+      async function loadFwFile(file) {
+        fwWarnArmed = false;
+        if (!file) return;
+        if (!/\.bin$/i.test(file.name)) {
+          showMsg($("flashMsg"), "File “" + file.name + "” không phải .bin — hãy chọn file firmware đã biên dịch.", "err");
+          return;
+        }
+        fwFile = file;
+        fwBytes = new Uint8Array(await file.arrayBuffer());
+        $("fileName").textContent = file.name + " · " + fmtSize(fwBytes.length);
+        if (fwBytes.length && fwBytes[0] !== 0xe9) {
+          showMsg($("flashMsg"), "Cảnh báo: byte đầu của file là " + hex2(fwBytes[0]) + ", không phải 0xE9 như image ESP8266 chuẩn. File có thể không phải firmware cho ESP8266, hoặc là file .bin từng phần (cần nạp kèm bootloader/partition). Kiểm tra lại trước khi nạp.", "warn");
+        } else {
+          showMsg($("flashMsg"), "Đã sẵn sàng nạp " + file.name + " (" + fmtSize(fwBytes.length) + ").", "ok");
+        }
+        updateFlashButtons();
+      }
+      $("btnPickFile").addEventListener("click", () => $("fileInput").click());
+      $("fileInput").addEventListener("change", (e) => { loadFwFile(e.target.files[0]); e.target.value = ""; });
+      ["dragenter", "dragover"].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.add("over"); }));
+      ["dragleave", "drop"].forEach((ev) => dropZone.addEventListener(ev, (e) => { e.preventDefault(); dropZone.classList.remove("over"); }));
+      dropZone.addEventListener("drop", (e) => { const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFwFile(f); });
+
+      function setProgress(pct, text) {
+        $("flashProg").classList.add("show");
+        $("flashProgFill").style.width = pct + "%";
+        $("flashStat").textContent = text;
+      }
+      function parseOffset() {
+        const raw = $("offsetInput").value.trim();
+        const v = parseInt(raw, raw.toLowerCase().startsWith("0x") ? 16 : 10);
+        return Number.isFinite(v) && v >= 0 ? v : null;
+      }
+
+      $("btnFlash").addEventListener("click", async () => {
+        if (!connected || !fwBytes || flashBusy) return;
+        if (parseInt($("baudSel").value, 10) !== 115200) {
+          showMsg($("flashMsg"), "Nạp firmware cần baud 115200. Ngắt kết nối, chọn lại 115200 rồi kết nối lại.", "err");
+          return;
+        }
+        const offset = parseOffset();
+        if (offset === null) { showMsg($("flashMsg"), "Địa chỉ nạp không hợp lệ.", "err"); return; }
+        const flashSize = parseInt($("flashSizeSel").value, 10);
+        if (offset + fwBytes.length > flashSize) {
+          showMsg($("flashMsg"), "File lớn hơn vùng flash từ địa chỉ " + hex2(offset, 5) + " với dung lượng " + fmtSize(flashSize) + ".", "err");
+          return;
+        }
+        if (fwBytes[0] !== 0xe9 && !fwWarnArmed) {
+          fwWarnArmed = true;
+          showMsg($("flashMsg"), "File không bắt đầu bằng 0xE9. Nếu bạn chắc chắn đây là firmware đúng cho ESP8266, bấm “Nạp firmware” lần nữa để nạp.", "warn");
+          return;
+        }
+        flashBusy = true; fwWarnArmed = false;
+        $("connDot").className = "dot busy";
+        updateFlashButtons();
+        $("flashMsg").className = "msg";
+        try {
+          termSys("Bắt đầu nạp " + fwFile.name + " (" + fmtSize(fwBytes.length) + ") vào " + hex2(offset, 5) + "…");
+          setProgress(2, "Đang đưa mạch vào bootloader…");
+          await enterBootloader();
+          await readChipInfo();
+          const numBlocks = Math.ceil(fwBytes.length / FLASH_WRITE_SIZE);
+          const eraseSize = esp8266EraseSize(offset, fwBytes.length);
+          const beginTimeout = Math.max(10000, Math.min(120000, Math.round(fwBytes.length / 1000000 * 30000)));
+          setProgress(5, "Đang xoá vùng flash (" + fmtSize(eraseSize) + ")…");
+          await flashBegin(eraseSize, numBlocks, offset, beginTimeout);
+          const expectedMd5 = md5hex(fwBytes);
+          for (let seq = 0; seq < numBlocks; seq++) {
+            const block = new Uint8Array(FLASH_WRITE_SIZE).fill(0xff);
+            block.set(fwBytes.subarray(seq * FLASH_WRITE_SIZE, (seq + 1) * FLASH_WRITE_SIZE));
+            await flashDataBlock(block, seq);
+            const pct = 5 + Math.round(((seq + 1) / numBlocks) * 88);
+            setProgress(pct, "Đang ghi khối " + (seq + 1) + "/" + numBlocks + " tại " + hex2(offset + seq * FLASH_WRITE_SIZE, 5) + "…");
+          }
+          setProgress(95, "Đang kiểm tra MD5…");
+          let md5Note = "";
+          try {
+            const devMd5 = await flashMd5(offset, fwBytes.length);
+            if (devMd5 !== expectedMd5) throw new Error("MD5 trên chip khác MD5 của file");
+            md5Note = " MD5 khớp: " + expectedMd5.slice(0, 12) + "…";
+            termWrite("Kiểm tra MD5: khớp (" + expectedMd5 + ")\n", "ok");
+          } catch (e) {
+            md5Note = " (Không kiểm tra được MD5: " + e.message + ")";
+            termWrite("Bỏ qua kiểm tra MD5: " + e.message + "\n", "err");
+          }
+          await flashEnd(true);
+          setProgress(100, "Hoàn tất — mạch đang khởi động firmware mới.");
+          showMsg($("flashMsg"), "Nạp thành công " + fwFile.name + " (" + fmtSize(fwBytes.length) + ") vào " + hex2(offset, 5) + "." + md5Note + " Xem log chạy của firmware ngay trong Terminal.", "ok");
+          termWrite("Đã nạp xong và reset mạch. Log của firmware mới sẽ hiện dưới đây.\n", "ok");
+        } catch (e) {
+          setProgress(0, "");
+          $("flashProg").classList.remove("show");
+          showMsg($("flashMsg"), "Nạp thất bại: " + e.message, "err");
+          termWrite("Nạp thất bại: " + e.message + "\n", "err");
+          try { await hardResetPulse(); } catch (e2) {}
+        } finally {
+          flashBusy = false;
+          $("connDot").className = "dot" + (connected ? " on" : "");
+          updateFlashButtons();
+        }
+      });
+
+      $("btnErase").addEventListener("click", async () => {
+        if (!connected || flashBusy) return;
+        if (!eraseArmed) {
+          eraseArmed = true;
+          const b = $("btnErase");
+          b.classList.add("armed"); b.textContent = "Nhấn lần nữa để XOÁ THẬT";
+          setTimeout(() => { eraseArmed = false; b.classList.remove("armed"); b.textContent = "Xoá toàn bộ flash"; }, 5000);
+          return;
+        }
+        eraseArmed = false;
+        const b = $("btnErase");
+        b.classList.remove("armed"); b.textContent = "Xoá toàn bộ flash";
+        if (parseInt($("baudSel").value, 10) !== 115200) {
+          showMsg($("flashMsg"), "Xoá flash cần baud 115200. Ngắt kết nối, chọn lại 115200 rồi kết nối lại.", "err");
+          return;
+        }
+        flashBusy = true;
+        $("connDot").className = "dot busy";
+        updateFlashButtons();
+        try {
+          const flashSize = parseInt($("flashSizeSel").value, 10);
+          setProgress(10, "Đang vào bootloader…");
+          await enterBootloader();
+          setProgress(30, "Đang xoá toàn bộ flash (" + fmtSize(flashSize) + ") — có thể mất tới vài chục giây…");
+          await flashBegin(esp8266EraseSize(0, flashSize), 0, 0, 120000);
+          await flashEnd(false);
+          setProgress(100, "Đã xoá xong.");
+          showMsg($("flashMsg"), "Đã xoá toàn bộ flash. Mạch đang ở bootloader — nạp firmware mới ở mục này, hoặc reset cứng để thoát.", "ok");
+          termWrite("Đã xoá toàn bộ flash.\n", "ok");
+        } catch (e) {
+          $("flashProg").classList.remove("show");
+          showMsg($("flashMsg"), "Xoá flash thất bại: " + e.message, "err");
+        } finally {
+          flashBusy = false;
+          $("connDot").className = "dot" + (connected ? " on" : "");
+          updateFlashButtons();
+        }
+      });
+    </script>
+    <script>
+      "use strict";
+      /* ================= Config & code generation ================= */
+      let selectedTheme = 0;
+      document.querySelectorAll(".theme-opt").forEach((b) =>
+        b.addEventListener("click", () => {
+          selectedTheme = parseInt(b.dataset.theme, 10);
+          document.querySelectorAll(".theme-opt").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        })
+      );
+      $("cfgBright").addEventListener("input", (e) => { $("brightVal").textContent = e.target.value; });
+      $("cfgBright").addEventListener("change", async (e) => {
+        if (!connected || flashBusy) return;
+        try { await sendText("SET_BRIGHT " + e.target.value); } catch (err) {}
+      });
+
+      /* ---- Trang thai hieu ung / dem / bao gio o muc 3 ---- */
+      let selectedEffect = 0;
+      let cfgNightOn = false;
+      let cfgHourlyOn = true;
+      document.querySelectorAll(".cfg-fx-opt").forEach((b) =>
+        b.addEventListener("click", () => {
+          selectedEffect = parseInt(b.dataset.cfx, 10);
+          document.querySelectorAll(".cfg-fx-opt").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          if (window.__setPreviewEffect) window.__setPreviewEffect(selectedEffect);
+        })
+      );
+      $("cfgNightToggle").addEventListener("click", (e) => {
+        cfgNightOn = !cfgNightOn;
+        e.currentTarget.setAttribute("aria-pressed", String(cfgNightOn));
+      });
+      $("cfgHourlyToggle").addEventListener("click", (e) => {
+        cfgHourlyOn = !cfgHourlyOn;
+        e.currentTarget.setAttribute("aria-pressed", String(cfgHourlyOn));
+      });
+      $("cfgNightBright").addEventListener("input", (e) => { $("cfgNightBrightVal").textContent = e.target.value; });
+
+      function currentConfig() {
+        return {
+          ssid: $("cfgSsid").value.trim(),
+          pass: $("cfgPass").value,
+          tz: parseInt($("cfgTz").value, 10),
+          bright: parseInt($("cfgBright").value, 10),
+          theme: selectedTheme,
+          pin: $("cfgPin").value,
+          effect: selectedEffect,
+          night: cfgNightOn,
+          nightStart: parseInt($("cfgNightStart").value, 10),
+          nightEnd: parseInt($("cfgNightEnd").value, 10),
+          nightBright: parseInt($("cfgNightBright").value, 10),
+          hourly: cfgHourlyOn
+        };
+      }
+      $("btnSendCfg").addEventListener("click", async () => {
+        if (!connected) return;
+        const c = currentConfig();
+        try {
+          if (c.ssid) { await sendText("SET_WIFI " + c.ssid + "|" + c.pass); await sleep(150); }
+          await sendText("SET_TZ " + c.tz); await sleep(120);
+          await sendText("SET_BRIGHT " + c.bright); await sleep(120);
+          await sendText("SET_THEME " + c.theme); await sleep(120);
+          await sendText("SET_EFFECT " + c.effect); await sleep(120);
+          await sendText("SET_NIGHT " + (c.night ? 1 : 0)); await sleep(120);
+          await sendText("SET_NIGHT_HOURS " + c.nightStart + " " + c.nightEnd); await sleep(120);
+          await sendText("SET_NIGHT_BRIGHT " + c.nightBright); await sleep(120);
+          await sendText("SET_HOURLY " + (c.hourly ? 1 : 0)); await sleep(120);
+          await sendText("GET_INFO");
+          showMsg($("cfgMsg"), "Đã gửi cấu hình xuống mạch" + (c.ssid ? " (kèm WiFi mới)" : "") + ". Xem phản hồi trong Terminal.", "ok");
+        } catch (e) {
+          showMsg($("cfgMsg"), "Gửi thất bại: " + e.message, "err");
+        }
+      });
+
+      const PIN_GPIO = { D1: 5, D2: 4, D3: 0, D4: 2 };
+      function cStr(s) { return s.replace(/\\/g, "\\\\").replace(/"/g, '\\"'); }
+      const SKETCH = `// ============================================================
+//  DONG HO LED TREO TUONG THONG MINH
+//  Wemos D1 Mini (ESP8266) + vong LED WS2812B 32 LED (5V)
+//  Lay gio NTP qua WiFi, kim chay muot bang noi suy do sang.
+//  KHOI DONG NHANH: LED sang NGAY khi bat nguon - khoi tao vong LED
+//  va hien dong ho/hieu ung khoi dong truoc, WiFi + NTP chay NEN
+//  khong chan (timeout WiFi ~10s, cua so NTP 5s, tu thu lai trong
+//  loop). Chua co NTP thi chay bang gio noi bo lay tu gio bien dich
+//  (__TIME__) cong them thoi gian da troi ke tu luc bat nguon.
+//
+//  Lenh Serial (115200 baud):
+//    GET_INFO            Xem IP, do sang, chu de mau, gio hien tai
+//    SET_BRIGHT 0-255    Doi do sang
+//    SET_THEME 0-3       Doi chu de mau kim
+//    SET_TZ 7            Doi mui gio (UTC+7 = Viet Nam)
+//    SET_WIFI ten|pass   Doi WiFi (chi co tac dung khi dang chay)
+//    TEST_RAINBOW        Chay hieu ung cau vong 5 giay
+//    SET_EFFECT 0-4      0 dong ho, 1 sao bang, 2 tho, 3 lua, 4 cau vong
+//    SET_NIGHT 0/1       Bat/tat che do dem tu dong
+//    SET_NIGHT_HOURS 22 6  Khung gio dem (bat dau, ket thuc)
+//    SET_NIGHT_BRIGHT 15 Do sang ban dem (3-80)
+//    SET_HOURLY 0/1      Bat/tat bao gio chop moi gio moi
+//    RESTART             Khoi dong lai mach
+//  Dieu khien qua WiFi (web server cong 80, co CORS cho trang web):
+//    GET http://IP/status                  -> JSON trang thai
+//    GET http://IP/set?bright=80&theme=1&tz=7
+//    GET http://IP/effect?fx=1             -> doi hieu ung
+//    GET http://IP/night?on=1&start=22&end=6&bright=15
+//    GET http://IP/hourly?on=1             -> bat/tat bao gio
+//    GET http://IP/rainbow                 -> test cau vong 5 giay
+//    GET http://IP/restart                 -> khoi dong lai
+//    Mo http://dong-ho-led.local/ tren mot so mang cung duoc (mDNS)
+//  Sau lan nap dau qua USB, co the nap qua WiFi (OTA):
+//  Arduino IDE -> Tools -> Port -> dong-ho-led
+// ============================================================
+#include <ESP8266WiFi.h>
+#include <ESP8266WebServer.h>
+#include <ESP8266mDNS.h>
+#include <ArduinoOTA.h>
+#include <time.h>
+#include <Adafruit_NeoPixel.h>
+
+// ---------------- Cau hinh ----------------
+char wifiSsid[33] = "__SSID__";
+char wifiPass[65] = "__PASS__";
+const char* NTP_SERVER = "pool.ntp.org";
+long gmtOffsetSec = __TZ__ * 3600L;      // mui gio
+const uint8_t LED_PIN = __PIN_GPIO__;    // __PIN__ tren Wemos D1 Mini
+const uint8_t LED_COUNT = 32;
+const int LED_OFFSET = 0;  // xoay vong LED neu LED 0 chua o dinh tren cung
+int cfgBrightness = __BRIGHT__;
+int cfgTheme = __THEME__;
+int cfgEffect = __EFFECT__;          // 0 dong ho, 1 sao bang, 2 tho, 3 lua, 4 cau vong
+bool cfgNight = __NIGHT__;           // che do dem tu dong
+int cfgNightStart = __NIGHT_START__; // gio bat dau dem
+int cfgNightEnd = __NIGHT_END__;     // gio ket thuc dem
+int cfgNightBright = __NIGHT_BRIGHT__;
+bool cfgHourly = __HOURLY__;         // bao gio chop moi gio moi
+int lastHourSeen = -1;
+bool hourFlashActive = false;
+unsigned long hourFlashStart = 0;
+float fireHeat[32];
+float meteorTrail[32];
+// --- Khoi dong khong chan: WiFi/NTP chay nen, LED sang ngay ---
+bool serversStarted = false;
+bool wifiAnnounced = false;
+bool timeSynced = false;
+unsigned long wifiStartMs = 0;      // moc bat dau ket noi WiFi (timeout 10s)
+unsigned long lastWifiRetryMs = 0;  // lan thu ket noi lai gan nhat
+unsigned long ntpWindowStartMs = 0; // bat dau cua so cho NTP (5s)
+unsigned long lastNtpTryMs = 0;
+long softEpochSec = 0;              // gio noi bo (giay) tai moc softSetMs
+unsigned long softSetMs = 0;
+const unsigned long WIFI_TIMEOUT_MS = 10000UL; // ~10 giay
+const unsigned long NTP_WINDOW_MS = 5000UL;    // cua so NTP 5 giay
+
+// Bang mau: [chu de][kim gio, kim phut, kim giay]
+const uint32_t THEMES[4][3] = {
+  {0xFF6B35, 0x2EC4B6, 0xFFD23F},  // 0 Hoang hon
+  {0x4CC9F0, 0x4361EE, 0xF72585},  // 1 Neon dem
+  {0xFF2A2A, 0x2AFF2A, 0x2A6BFF},  // 2 RGB co dien
+  {0xFFFFFF, 0xFFAA00, 0xFF2222}   // 3 Trang am
+};
+
+Adafruit_NeoPixel ring(LED_COUNT, LED_PIN, NEO_GRB + NEO_KHZ800);
+ESP8266WebServer server(80);
+uint32_t frameBuf[LED_COUNT];
+bool rainbowTest = false;
+unsigned long rainbowStart = 0;
+String serialBuf;
+
+// ---------- Web server dieu khien qua WiFi ----------
+void sendCors() {
+  server.sendHeader("Access-Control-Allow-Origin", "*");
+  server.sendHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  server.sendHeader("Access-Control-Allow-Headers", "*");
+  server.sendHeader("Cache-Control", "no-store");
+}
+void handleStatus() {
+  sendCors();
+  char timeStr[16] = "--:--:--"; char dateStr[16] = "";
+  struct tm t;
+  if (getLocalTime(&t, 5)) {
+    strftime(timeStr, sizeof(timeStr), "%H:%M:%S", &t);
+    strftime(dateStr, sizeof(dateStr), "%d/%m/%Y", &t);
+  } else {
+    int hh, mm, ss, ms; readClock(hh, mm, ss, ms);
+    snprintf(timeStr, sizeof(timeStr), "%02d:%02d:%02d", hh, mm, ss);
+  }
+  String json = "{";
+  json += "\\"ip\\":\\"" + WiFi.localIP().toString() + "\\",";
+  json += "\\"ssid\\":\\"" + String(WiFi.SSID()) + "\\",";
+  json += "\\"rssi\\":" + String(WiFi.RSSI()) + ",";
+  json += "\\"brightness\\":" + String(cfgBrightness) + ",";
+  json += "\\"theme\\":" + String(cfgTheme) + ",";
+  json += "\\"effect\\":" + String(cfgEffect) + ",";
+  json += "\\"night\\":" + String(cfgNight ? "true" : "false") + ",";
+  json += "\\"nightStart\\":" + String(cfgNightStart) + ",";
+  json += "\\"nightEnd\\":" + String(cfgNightEnd) + ",";
+  json += "\\"nightBright\\":" + String(cfgNightBright) + ",";
+  json += "\\"hourly\\":" + String(cfgHourly ? "true" : "false") + ",";
+  json += "\\"tz\\":" + String(gmtOffsetSec / 3600) + ",";
+  json += "\\"time\\":\\"" + String(timeStr) + "\\",";
+  json += "\\"date\\":\\"" + String(dateStr) + "\\",";
+  json += "\\"connected\\":" + String(WiFi.status() == WL_CONNECTED ? "true" : "false") + ",";
+  json += "\\"timeSynced\\":" + String(timeSynced ? "true" : "false");
+  json += "}";
+  server.send(200, "application/json", json);
+}
+void handleSet() {
+  sendCors();
+  if (server.hasArg("bright")) {
+    cfgBrightness = constrain(server.arg("bright").toInt(), 0, 255);
+    ring.setBrightness(cfgBrightness); ring.show();
+  }
+  if (server.hasArg("theme")) cfgTheme = constrain(server.arg("theme").toInt(), 0, 3);
+  if (server.hasArg("effect")) cfgEffect = constrain(server.arg("effect").toInt(), 0, 4);
+  if (server.hasArg("fx")) cfgEffect = constrain(server.arg("fx").toInt(), 0, 4);
+  if (server.hasArg("tz")) {
+    gmtOffsetSec = server.arg("tz").toInt() * 3600L;
+    configTime(gmtOffsetSec, 0, NTP_SERVER);
+    timeSynced = false; ntpWindowStartMs = millis();
+  }
+  Serial.print("WiFi set: bright="); Serial.print(cfgBrightness);
+  Serial.print(" theme="); Serial.print(cfgTheme);
+  Serial.print(" effect="); Serial.println(cfgEffect);
+  handleStatus();
+}
+void handleEffect() {
+  sendCors();
+  if (server.hasArg("fx")) cfgEffect = constrain(server.arg("fx").toInt(), 0, 4);
+  if (server.hasArg("effect")) cfgEffect = constrain(server.arg("effect").toInt(), 0, 4);
+  Serial.print("WiFi effect = "); Serial.println(cfgEffect);
+  handleStatus();
+}
+void handleNight() {
+  sendCors();
+  if (server.hasArg("on")) cfgNight = server.arg("on").toInt() != 0;
+  if (server.hasArg("start")) cfgNightStart = constrain(server.arg("start").toInt(), 0, 23);
+  if (server.hasArg("end")) cfgNightEnd = constrain(server.arg("end").toInt(), 0, 23);
+  if (server.hasArg("bright")) cfgNightBright = constrain(server.arg("bright").toInt(), 3, 80);
+  Serial.print("WiFi night="); Serial.print(cfgNight);
+  Serial.print(" "); Serial.print(cfgNightStart); Serial.print("-"); Serial.println(cfgNightEnd);
+  handleStatus();
+}
+void handleHourly() {
+  sendCors();
+  if (server.hasArg("on")) cfgHourly = server.arg("on").toInt() != 0;
+  Serial.print("WiFi hourly="); Serial.println(cfgHourly);
+  handleStatus();
+}
+void handleRainbow() {
+  sendCors();
+  rainbowTest = true; rainbowStart = millis();
+  server.send(200, "application/json", "{\\"ok\\":true,\\"effect\\":\\"rainbow\\"}");
+}
+void handleRestartWeb() {
+  sendCors();
+  server.send(200, "application/json", "{\\"ok\\":true,\\"restart\\":true}");
+  delay(200); ESP.restart();
+}
+void handleRoot() {
+  sendCors();
+  server.send(200, "text/plain", "Dong ho LED - dung trang web dieu khien, goi /status de xem trang thai");
+}
+void handleNotFound() {
+  if (server.method() == HTTP_OPTIONS) { sendCors(); server.send(204); return; }
+  sendCors();
+  server.send(404, "application/json", "{\\"ok\\":false}");
+}
+
+void addPixel(int idx, uint32_t color, float k) {
+  idx %= LED_COUNT; if (idx < 0) idx += LED_COUNT;
+  uint32_t old = frameBuf[idx];
+  uint8_t r = min(255, (int)(((old >> 16) & 0xFF) + ((color >> 16) & 0xFF) * k));
+  uint8_t g = min(255, (int)(((old >> 8) & 0xFF) + ((color >> 8) & 0xFF) * k));
+  uint8_t b = min(255, (int)((old & 0xFF) + (color & 0xFF) * k));
+  frameBuf[idx] = ((uint32_t)r << 16) | ((uint32_t)g << 8) | b;
+}
+
+// Kim o vi tri thap phan (vd 7.5) -> chia sang cho 2 LED ke nhau
+void drawHand(float pos, uint32_t color) {
+  float p = fmod(pos + LED_OFFSET, LED_COUNT);
+  if (p < 0) p += LED_COUNT;
+  int i0 = (int)floor(p);
+  float f = p - i0;
+  addPixel(i0, color, 1.0f - f);
+  addPixel(i0 + 1, color, f);
+}
+
+// ---------- Gio noi bo + che do dem (khong chan) ----------
+// Doc gio hien tai: uu tien NTP (chi cho 5ms, khong chan lau), neu
+// chua dong bo thi dung gio noi bo. Tra ve false la khong co gio nao.
+bool readClock(int &hh, int &mm, int &ss, int &msOut) {
+  struct tm t;
+  if (getLocalTime(&t, 5)) {
+    if (!timeSynced) {
+      timeSynced = true;
+      Serial.println("Da dong bo gio NTP");
+    }
+    softEpochSec = (long)t.tm_hour * 3600L + (long)t.tm_min * 60L + t.tm_sec;
+    softSetMs = millis();
+    hh = t.tm_hour; mm = t.tm_min; ss = t.tm_sec;
+    msOut = (int)(millis() % 1000);
+    return true;
+  }
+  long e = softEpochSec + (long)((millis() - softSetMs) / 1000UL);
+  e %= 86400L; if (e < 0) e += 86400L;
+  hh = (int)(e / 3600L); mm = (int)((e % 3600L) / 60L); ss = (int)(e % 60L);
+  msOut = (int)(millis() % 1000);
+  return true;
+}
+bool isNightNow() {
+  if (!cfgNight) return false;
+  int hh, mm, ss, ms; readClock(hh, mm, ss, ms);
+  if (cfgNightStart <= cfgNightEnd) return hh >= cfgNightStart && hh < cfgNightEnd;
+  return hh >= cfgNightStart || hh < cfgNightEnd; // dem qua 0h, vd 22 -> 6
+}
+int effectiveBrightness() { return isNightNow() ? cfgNightBright : cfgBrightness; }
+uint32_t scaleColor(uint32_t c, float k) {
+  int r = (int)(((c >> 16) & 0xFF) * k); if (r > 255) r = 255;
+  int g = (int)(((c >> 8) & 0xFF) * k); if (g > 255) g = 255;
+  int b = (int)((c & 0xFF) * k); if (b > 255) b = 255;
+  return ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)b;
+}
+
+void drawClock() {
+  int hh, mm, ss, ms;
+  readClock(hh, mm, ss, ms);
+  float sec = ss + ms / 1000.0f;
+  float minF = mm + ss / 60.0f;
+  float hourF = (hh % 12) + mm / 60.0f;
+  for (int i = 0; i < LED_COUNT; i++) frameBuf[i] = 0;
+  drawHand(hourF / 12.0f * LED_COUNT, THEMES[cfgTheme][0]);
+  drawHand(minF / 60.0f * LED_COUNT, THEMES[cfgTheme][1]);
+  drawHand(sec / 60.0f * LED_COUNT, THEMES[cfgTheme][2]);
+  ring.setBrightness(effectiveBrightness());
+  for (int i = 0; i < LED_COUNT; i++) ring.setPixelColor(i, frameBuf[i]);
+  ring.show();
+}
+
+// Sao bang: dau sao chay quanh vong, duoi mo dan phia sau
+void drawMeteor() {
+  ring.setBrightness(effectiveBrightness());
+  for (int i = 0; i < LED_COUNT; i++) meteorTrail[i] *= 0.72f;
+  float head = (millis() % 2400) / 2400.0f * LED_COUNT;
+  int i0 = (int)floor(head); float f = head - i0;
+  int a = ((i0 % LED_COUNT) + LED_COUNT) % LED_COUNT;
+  int b = (a + 1) % LED_COUNT;
+  meteorTrail[a] = max(meteorTrail[a], 1.0f - f);
+  meteorTrail[b] = max(meteorTrail[b], f);
+  uint32_t base = THEMES[cfgTheme][2];
+  for (int i = 0; i < LED_COUNT; i++)
+    ring.setPixelColor(i, meteorTrail[i] <= 0.01f ? 0 : scaleColor(base, meteorTrail[i]));
+  // LED o dau sao sang trang manh nhat
+  ring.setPixelColor(a, scaleColor(0xFFFFFF, meteorTrail[a]));
+  ring.show();
+}
+
+// Tho: ca vong sang len - toi dan cham bang song sin
+void drawBreathe() {
+  float k = 0.5f - 0.5f * cos(millis() / 4200.0f * 6.28318f); // chu ky ~4.2s
+  int br = (int)(effectiveBrightness() * (0.08f + 0.92f * k));
+  ring.setBrightness(br);
+  uint32_t c = THEMES[cfgTheme][0];
+  // Van hien kim bang mau chu de, nen vong tho nhe mau kim phut
+  for (int i = 0; i < LED_COUNT; i++) ring.setPixelColor(i, scaleColor(THEMES[cfgTheme][1], 0.35f));
+  int hh, mm, ss, ms; readClock(hh, mm, ss, ms);
+  for (int i = 0; i < LED_COUNT; i++) frameBuf[i] = 0;
+  drawHand(((hh % 12) + mm / 60.0f) / 12.0f * LED_COUNT, c);
+  drawHand((mm + ss / 60.0f) / 60.0f * LED_COUNT, THEMES[cfgTheme][2]);
+  for (int i = 0; i < LED_COUNT; i++) if (frameBuf[i]) ring.setPixelColor(i, frameBuf[i]);
+  ring.show();
+}
+
+// Lua: moi LED nhap nhay ngau nhien quanh tong cam/do/vang
+void drawFire() {
+  ring.setBrightness(effectiveBrightness());
+  for (int i = 0; i < LED_COUNT; i++) {
+    float target = (random(35, 100)) / 100.0f;
+    fireHeat[i] += (target - fireHeat[i]) * 0.35f; // lam muot, tranh giat
+    float h = fireHeat[i];
+    uint32_t c = h > 0.75f ? 0xFFD23F : (h > 0.45f ? 0xFF6B35 : 0xD90429);
+    ring.setPixelColor(i, scaleColor(c, 0.25f + 0.75f * h));
+  }
+  ring.show();
+}
+
+void drawRainbowCont() {
+  ring.setBrightness(effectiveBrightness());
+  unsigned long phase = millis() / 8;
+  for (int i = 0; i < LED_COUNT; i++) {
+    int hue = (int)((i * 256 / LED_COUNT + phase) % 256);
+    ring.setPixelColor(i, ring.gamma32(ring.ColorHSV(hue << 8)));
+  }
+  ring.show();
+}
+
+void drawRainbow() { // ban test 5 giay (dung chung kieu cau vong)
+  drawRainbowCont();
+}
+
+// Bao gio: chop vang am 3 nhip trong ~1.8 giay
+void drawHourFlash() {
+  unsigned long e = millis() - hourFlashStart;
+  bool on = (e / 300) % 2 == 0;
+  int base = effectiveBrightness();
+  ring.setBrightness(on ? base : max(3, base / 5));
+  uint32_t c = on ? 0xFFC46B : 0x201404;
+  for (int i = 0; i < LED_COUNT; i++) ring.setPixelColor(i, c);
+  ring.show();
+}
+
+// Hieu ung khoi dong: quet cau vong 1 vong ngay khi bat nguon
+void drawStartup() {
+  ring.setBrightness(cfgBrightness);
+  for (int step = 0; step < LED_COUNT; step++) {
+    for (int i = 0; i < LED_COUNT; i++) {
+      int hue = (int)((i * 256 / LED_COUNT + step * 8) % 256);
+      float k = (i <= step) ? 1.0f : 0.04f;
+      ring.setPixelColor(i, scaleColor(ring.gamma32(ring.ColorHSV(hue << 8)), k));
+    }
+    ring.show();
+    delay(18);
+  }
+}
+
+// ---------- WiFi + NTP chay nen (goi moi vong loop, khong chan) ----------
+void startServersOnce() {
+  if (serversStarted) return;
+  serversStarted = true;
+  server.on("/", handleRoot);
+  server.on("/status", HTTP_GET, handleStatus);
+  server.on("/set", HTTP_GET, handleSet);
+  server.on("/effect", HTTP_GET, handleEffect);
+  server.on("/night", HTTP_GET, handleNight);
+  server.on("/hourly", HTTP_GET, handleHourly);
+  server.on("/rainbow", HTTP_GET, handleRainbow);
+  server.on("/restart", HTTP_GET, handleRestartWeb);
+  server.onNotFound(handleNotFound);
+  server.begin();
+  if (MDNS.begin("dong-ho-led")) {
+    MDNS.addService("http", "tcp", 80);
+    Serial.println("mDNS: http://dong-ho-led.local/");
+  }
+  ArduinoOTA.setHostname("dong-ho-led");
+  ArduinoOTA.onStart([]() { ring.clear(); ring.show(); });
+  ArduinoOTA.begin();
+  Serial.println("Web server + OTA san sang");
+}
+void maintainWiFiNtp() {
+  unsigned long now = millis();
+  if (WiFi.status() == WL_CONNECTED) {
+    if (!wifiAnnounced) {
+      wifiAnnounced = true;
+      Serial.print("Da ket noi WiFi, IP: "); Serial.println(WiFi.localIP());
+      Serial.print("Dieu khien WiFi: http://"); Serial.print(WiFi.localIP()); Serial.println("/");
+      startServersOnce();
+      ntpWindowStartMs = now; lastNtpTryMs = 0;
+    }
+    // NTP: trong cua so 5s dau thu lien tuc (moi lan chi cho 5ms),
+    // chua duoc thi lui lai thu moi 60s - khong bao gio chan LED.
+    if (!timeSynced) {
+      bool inWindow = (now - ntpWindowStartMs) < NTP_WINDOW_MS;
+      if ((inWindow && now - lastNtpTryMs > 250UL) || (!inWindow && now - lastNtpTryMs > 60000UL)) {
+        lastNtpTryMs = now;
+        struct tm t;
+        if (getLocalTime(&t, 5)) { /* readClock se tu danh dau timeSynced */ }
+        if (!inWindow && !timeSynced) ntpWindowStartMs = now; // mo cua so moi
+      }
+    }
+    return;
+  }
+  wifiAnnounced = false;
+  // Qua timeout 10s ma chua vao duoc: khong dung lai, cu 15s thu lai 1 lan
+  if (now - wifiStartMs > WIFI_TIMEOUT_MS && now - lastWifiRetryMs > 15000UL) {
+    lastWifiRetryMs = now;
+    Serial.println("WiFi van chua ket noi (da qua 10s) - LED van chay gio noi bo, thu lai o nen...");
+    WiFi.disconnect();
+    WiFi.begin(wifiSsid, wifiPass);
+    wifiStartMs = now;
+  }
+}
+
+void printInfo() {
+  struct tm t;
+  Serial.println("----- DONG HO LED -----");
+  Serial.print("WiFi: ");
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.print("da ket noi, IP "); Serial.print(WiFi.localIP());
+    Serial.print(", RSSI "); Serial.print(WiFi.RSSI()); Serial.println(" dBm");
+  } else Serial.println("CHUA ket noi");
+  Serial.print("Do sang: "); Serial.print(cfgBrightness);
+  Serial.print(" | Chu de mau: "); Serial.print(cfgTheme);
+  Serial.print(" | Hieu ung: "); Serial.print(cfgEffect);
+  Serial.print(" | Dem: "); Serial.print(cfgNight ? "bat" : "tat");
+  Serial.print(" | Bao gio: "); Serial.print(cfgHourly ? "bat" : "tat");
+  Serial.print(" | Mui gio UTC"); if (gmtOffsetSec >= 0) Serial.print("+");
+  Serial.println(gmtOffsetSec / 3600);
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.print("Dieu khien WiFi: http://"); Serial.print(WiFi.localIP()); Serial.println("/status");
+  }
+  if (timeSynced && getLocalTime(&t, 5)) {
+    char buf[32];
+    strftime(buf, sizeof(buf), "Gio hien tai (NTP): %H:%M:%S %d/%m/%Y", &t);
+    Serial.println(buf);
+  } else {
+    int hh, mm, ss, ms; readClock(hh, mm, ss, ms);
+    Serial.print("Gio noi bo (chua co NTP): ");
+    Serial.print(hh); Serial.print(":"); Serial.print(mm); Serial.print(":"); Serial.println(ss);
+  }
+}
+
+void handleCommand(String cmd) {
+  cmd.trim();
+  if (cmd == "GET_INFO") printInfo();
+  else if (cmd == "TEST_RAINBOW") { rainbowTest = true; rainbowStart = millis(); Serial.println("Chay test cau vong 5 giay..."); }
+  else if (cmd == "RESTART") { Serial.println("Khoi dong lai..."); delay(100); ESP.restart(); }
+  else if (cmd.startsWith("SET_BRIGHT ")) {
+    cfgBrightness = constrain(cmd.substring(11).toInt(), 0, 255);
+    ring.setBrightness(cfgBrightness);
+    Serial.print("Da dat do sang = "); Serial.println(cfgBrightness);
+  }
+  else if (cmd.startsWith("SET_THEME ")) {
+    cfgTheme = constrain(cmd.substring(10).toInt(), 0, 3);
+    Serial.print("Da dat chu de mau = "); Serial.println(cfgTheme);
+  }
+  else if (cmd.startsWith("SET_TZ ")) {
+    gmtOffsetSec = cmd.substring(7).toInt() * 3600L;
+    configTime(gmtOffsetSec, 0, NTP_SERVER);
+    timeSynced = false; ntpWindowStartMs = millis();
+    Serial.print("Da dat mui gio UTC"); Serial.println(gmtOffsetSec / 3600);
+  }
+  else if (cmd.startsWith("SET_EFFECT ")) {
+    cfgEffect = constrain(cmd.substring(11).toInt(), 0, 4);
+    Serial.print("Da dat hieu ung = "); Serial.println(cfgEffect);
+  }
+  else if (cmd.startsWith("SET_NIGHT_HOURS ")) {
+    String rest = cmd.substring(16);
+    int sp = rest.indexOf(' ');
+    if (sp > 0) {
+      cfgNightStart = constrain(rest.substring(0, sp).toInt(), 0, 23);
+      cfgNightEnd = constrain(rest.substring(sp + 1).toInt(), 0, 23);
+    }
+    Serial.print("Khung gio dem: "); Serial.print(cfgNightStart); Serial.print(" -> "); Serial.println(cfgNightEnd);
+  }
+  else if (cmd.startsWith("SET_NIGHT_BRIGHT ")) {
+    cfgNightBright = constrain(cmd.substring(17).toInt(), 3, 80);
+    Serial.print("Da dat do sang dem = "); Serial.println(cfgNightBright);
+  }
+  else if (cmd.startsWith("SET_NIGHT ")) {
+    cfgNight = cmd.substring(10).toInt() != 0;
+    Serial.print("Che do dem: "); Serial.println(cfgNight ? "BAT" : "TAT");
+  }
+  else if (cmd.startsWith("SET_HOURLY ")) {
+    cfgHourly = cmd.substring(11).toInt() != 0;
+    Serial.print("Bao gio: "); Serial.println(cfgHourly ? "BAT" : "TAT");
+  }
+  else if (cmd.startsWith("SET_WIFI ")) {
+    String rest = cmd.substring(9);
+    int sep = rest.indexOf('|');
+    if (sep > 0) {
+      rest.substring(0, sep).toCharArray(wifiSsid, sizeof(wifiSsid));
+      rest.substring(sep + 1).toCharArray(wifiPass, sizeof(wifiPass));
+      Serial.print("Ket noi lai WiFi (nen): "); Serial.println(wifiSsid);
+      WiFi.disconnect();
+      WiFi.begin(wifiSsid, wifiPass);
+      wifiStartMs = millis(); wifiAnnounced = false; // LED khong tat, cu chay tiep
+    } else Serial.println("Sai dinh dang: SET_WIFI ten|matkhau");
+  }
+  else if (cmd.length() > 0) {
+    Serial.println("Lenh khong ro. Cac lenh: GET_INFO, SET_BRIGHT n, SET_THEME n, SET_TZ n, SET_EFFECT 0-4, SET_NIGHT 0/1, SET_NIGHT_HOURS 22 6, SET_NIGHT_BRIGHT n, SET_HOURLY 0/1, SET_WIFI ten|pass, TEST_RAINBOW, RESTART");
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  // 1) LED SANG NGAY: khoi tao vong LED (chan D2) va chay hieu ung
+  //    khoi dong + dong ho TRUOC khi cham vao WiFi/NTP.
+  ring.begin();
+  ring.setBrightness(cfgBrightness);
+  ring.clear(); ring.show();
+  // Gio noi bo tam thoi = gio bien dich code (__TIME__), cong mui gio
+  {
+    int bh = (__TIME__[0] - '0') * 10 + (__TIME__[1] - '0');
+    int bm = (__TIME__[3] - '0') * 10 + (__TIME__[4] - '0');
+    int bs = (__TIME__[6] - '0') * 10 + (__TIME__[7] - '0');
+    long e = (long)bh * 3600L + (long)bm * 60L + bs + gmtOffsetSec;
+    e %= 86400L; if (e < 0) e += 86400L;
+    softEpochSec = e; softSetMs = millis();
+  }
+  for (int i = 0; i < LED_COUNT; i++) { fireHeat[i] = 0.5f; meteorTrail[i] = 0; }
+  drawStartup();
+  drawClock(); // LED da hien gio (tam thoi) ngay tai day
+  Serial.println();
+  Serial.println("LED da sang ngay khi bat nguon - WiFi/NTP dang chay nen...");
+  // 2) Chi BAT DAU ket noi WiFi + NTP, KHONG cho doi o day.
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(wifiSsid, wifiPass);
+  wifiStartMs = millis();
+  configTime(gmtOffsetSec, 0, NTP_SERVER); // lenh nay khong chan
+  Serial.print("Dang ket noi WiFi o nen (timeout ~10s): "); Serial.println(wifiSsid);
+}
+
+void loop() {
+  maintainWiFiNtp(); // ket noi WiFi, mo server khi co mang, dong bo NTP - khong chan
+  if (serversStarted) {
+    ArduinoOTA.handle();
+    server.handleClient();
+    MDNS.update();
+  }
+  while (Serial.available()) {
+    char ch = (char)Serial.read();
+    if (ch == '\\n') { handleCommand(serialBuf); serialBuf = ""; }
+    else if (ch != '\\r') serialBuf += ch;
+  }
+  // Bao gio: sang gio moi thi kich hoat chop (ke ca chua co NTP,
+  // gio noi bo van chay nen bao gio van dung moc gio cua no)
+  {
+    int hh, mm, ss, ms; readClock(hh, mm, ss, ms);
+    if (lastHourSeen < 0) lastHourSeen = hh;
+    else if (hh != lastHourSeen) {
+      lastHourSeen = hh;
+      if (cfgHourly) { hourFlashActive = true; hourFlashStart = millis(); }
+    }
+  }
+  if (rainbowTest) {
+    drawRainbow();
+    if (millis() - rainbowStart > 5000) { rainbowTest = false; ring.clear(); ring.show(); }
+  } else if (hourFlashActive) {
+    drawHourFlash();
+    if (millis() - hourFlashStart > 1800) hourFlashActive = false;
+  } else {
+    switch (cfgEffect) {
+      case 1: drawMeteor(); break;
+      case 2: drawBreathe(); break;
+      case 3: drawFire(); break;
+      case 4: drawRainbowCont(); break;
+      default: drawClock(); break;
+    }
+  }
+  delay(30);
+}
+`;
+      function buildSketch() {
+        const c = currentConfig();
+        return SKETCH
+          .split("__SSID__").join(cStr(c.ssid))
+          .split("__PASS__").join(cStr(c.pass))
+          .split("__TZ__").join(String(c.tz))
+          .split("__THEME__").join(String(c.theme))
+          .split("__BRIGHT__").join(String(c.bright))
+          .split("__EFFECT__").join(String(c.effect))
+          .split("__NIGHT__").join(c.night ? "true" : "false")
+          .split("__NIGHT_START__").join(String(c.nightStart))
+          .split("__NIGHT_END__").join(String(c.nightEnd))
+          .split("__NIGHT_BRIGHT__").join(String(c.nightBright))
+          .split("__HOURLY__").join(c.hourly ? "true" : "false")
+          .split("__PIN_GPIO__").join(String(PIN_GPIO[c.pin]))
+          .split("__PIN__").join(c.pin);
+      }
+      function refreshCode() { $("codeBox").value = buildSketch(); }
+      $("btnApplyCode").addEventListener("click", () => {
+        refreshCode();
+        showMsg($("codeMsg"), "Đã cập nhật code theo cấu hình ở mục 3 (WiFi, múi giờ, độ sáng, màu, chân LED D2, hiệu ứng, chế độ đêm, báo giờ).", "ok");
+        $("codeBox").scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+      $("btnCopyCode").addEventListener("click", async () => {
+        const text = $("codeBox").value;
+        try { await navigator.clipboard.writeText(text); showMsg($("codeMsg"), "Đã chép code — dán vào Arduino IDE để nạp.", "ok"); }
+        catch (e) {
+          $("codeBox").removeAttribute("readonly");
+          $("codeBox").select();
+          document.execCommand("copy");
+          $("codeBox").setAttribute("readonly", "");
+          showMsg($("codeMsg"), "Đã chép code.", "ok");
+        }
+      });
+      $("btnDownloadCode").addEventListener("click", () => {
+        download("dong_ho_led.ino", new Blob([$("codeBox").value], { type: "text/plain" }));
+        showMsg($("codeMsg"), "Đã tải file dong_ho_led.ino — mở bằng Arduino IDE.", "ok");
+      });
+      refreshCode();
+    </script>
+    <script>
+      "use strict";
+      /* ================= WiFi control (HTTP to ESP8266 web server) ================= */
+      const THEME_NAMES = ["Hoàng hôn", "Neon đêm", "RGB cổ điển", "Trắng ấm"];
+      const FX_NAMES = ["Đồng hồ", "Sao băng", "Thở", "Lửa", "Cầu vồng"];
+      const FX_DESCS = [
+        "Kim giờ · phút · giây chạy mượt như bình thường",
+        "Tia sáng chạy quanh vòng, vệt mờ dần phía sau",
+        "Cả vòng sáng lên rồi tối dần thật chậm",
+        "Nhấp nháy cam · đỏ · vàng ngẫu nhiên như lửa",
+        "Màu chạy vòng quanh liên tục"
+      ];
+      let wifiHost = "";
+      let wifiConnected = false;
+      let wifiTheme = 0;
+      let wifiEffect = 0;
+      let wifiNightOn = false;
+      let wifiHourlyOn = true;
+      let wifiPollTimer = null;
+      let wifiBrightTimer = null;
+
+      function wifiTargetHost() {
+        const ip = $("wifiIp").value.trim();
+        if (ip) return ip.replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+        return $("wifiName").value.trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "");
+      }
+      function setWifiUI(on) {
+        wifiConnected = on;
+        $("wifiDot").className = "dot" + (on ? " on" : "");
+        $("wifiStatusText").textContent = on ? ("Đã kết nối WiFi tới đồng hồ tại " + wifiHost) : "Chưa kết nối WiFi tới đồng hồ";
+        $("btnWifiRefresh").disabled = !on;
+        $("wifiBright").disabled = !on;
+        $("wifiTz").disabled = !on;
+        $("btnWifiApply").disabled = !on;
+        $("btnWifiRainbow").disabled = !on;
+        $("btnWifiRestart").disabled = !on;
+        document.querySelectorAll(".wifi-theme-opt").forEach((b) => (b.disabled = !on));
+        // Nut hieu ung + cong tac dem/bao gio luon bam duoc de XEM TRUOC
+        // tren vong mo phong, ke ca khi chua ket noi WiFi toi dong ho.
+        document.querySelectorAll(".wifi-fx-opt").forEach((b) => (b.disabled = false));
+        $("wifiNightToggle").disabled = false;
+        $("wifiHourlyToggle").disabled = false;
+        $("wifiNightStart").disabled = !on;
+        $("wifiNightEnd").disabled = !on;
+        $("wifiNightBright").disabled = !on;
+        $("btnWifiNightApply").disabled = !on;
+        if (!on && wifiPollTimer) { clearInterval(wifiPollTimer); wifiPollTimer = null; }
+      }
+      function applyWifiStatus(d) {
+        if (!d) return;
+        if (d.time) $("wifiClock").textContent = d.time;
+        if (d.date) $("wifiDate").textContent = "Ngày trên đồng hồ: " + d.date;
+        if (d.ip) { $("statIp").textContent = d.ip; $("statUrl").textContent = "http://" + d.ip + "/"; }
+        if (typeof d.rssi === "number") $("statRssi").textContent = d.rssi + " dBm";
+        if (typeof d.brightness === "number") {
+          $("statBright").textContent = d.brightness + " / 255";
+          $("wifiBright").value = d.brightness;
+          $("wifiBrightVal").textContent = d.brightness;
+          const cfgB = $("cfgBright"); if (cfgB) { cfgB.value = d.brightness; $("brightVal").textContent = d.brightness; }
+        }
+        if (typeof d.theme === "number") {
+          wifiTheme = d.theme;
+          $("statTheme").textContent = (THEME_NAMES[d.theme] || ("Chủ đề " + d.theme));
+          document.querySelectorAll(".wifi-theme-opt").forEach((b) => b.setAttribute("aria-pressed", String(parseInt(b.dataset.wtheme, 10) === d.theme)));
+        }
+        if (d.ssid) $("statSsid").textContent = d.ssid;
+        if (typeof d.tz === "number") $("wifiTz").value = String(d.tz);
+        if (typeof d.effect === "number") {
+          wifiEffect = d.effect;
+          $("statEffect").textContent = FX_NAMES[d.effect] || ("Hiệu ứng " + d.effect);
+          document.querySelectorAll(".wifi-fx-opt").forEach((b) => b.setAttribute("aria-pressed", String(parseInt(b.dataset.wfx, 10) === d.effect)));
+          setPreviewEffect(d.effect);
+        }
+        if (typeof d.night === "boolean") {
+          wifiNightOn = d.night;
+          $("wifiNightToggle").setAttribute("aria-pressed", String(d.night));
+        }
+        if (typeof d.nightStart === "number") $("wifiNightStart").value = String(d.nightStart);
+        if (typeof d.nightEnd === "number") $("wifiNightEnd").value = String(d.nightEnd);
+        if (typeof d.nightBright === "number") { $("wifiNightBright").value = d.nightBright; $("wifiNightBrightVal").textContent = d.nightBright; }
+        if (typeof d.hourly === "boolean") {
+          wifiHourlyOn = d.hourly;
+          $("wifiHourlyToggle").setAttribute("aria-pressed", String(d.hourly));
+        }
+        if ($("statNight")) {
+          const n = (typeof d.night === "boolean") ? (d.night ? ("Đêm bật " + (d.nightStart ?? 22) + "h–" + (d.nightEnd ?? 6) + "h") : "Đêm tắt") : "—";
+          const h = (typeof d.hourly === "boolean") ? (d.hourly ? " · Báo giờ bật" : " · Báo giờ tắt") : "";
+          const s = (typeof d.timeSynced === "boolean") ? (d.timeSynced ? "" : " · Giờ nội bộ (chưa NTP)") : "";
+          $("statNight").textContent = n + h + s;
+        }
+        if (d.date && typeof d.timeSynced === "boolean" && !d.timeSynced) $("wifiDate").textContent = "Đồng hồ đang chạy giờ nội bộ — NTP sẽ tự đồng bộ khi có mạng";
+      }
+      async function wifiFetch(path, timeoutMs) {
+        const host = wifiHost || wifiTargetHost();
+        if (!host) throw new Error("Hãy nhập IP của đồng hồ trước.");
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), timeoutMs || 5000);
+        try {
+          const res = await fetch("http://" + host + path, { method: "GET", cache: "no-store", signal: ctrl.signal });
+          if (!res.ok) throw new Error("Đồng hồ trả HTTP " + res.status);
+          const txt = await res.text();
+          try { return JSON.parse(txt); } catch (e) { return { raw: txt }; }
+        } finally { clearTimeout(t); }
+      }
+      function wifiErrorMsg(e) {
+        if (e && e.name === "AbortError") return "Hết thời gian chờ — đồng hồ không phản hồi. Kiểm tra IP và cùng mạng WiFi.";
+        return "Không gọi được tới đồng hồ (" + (e && e.message ? e.message : e) + "). Kiểm tra: 1) đã nạp firmware mới ở mục 4 chưa, 2) IP đúng chưa, 3) điện thoại/máy tính có cùng WiFi với đồng hồ không, 4) nếu trình duyệt chặn http nội bộ từ trang https, hãy mở file trang này ở máy tính / localhost.";
+      }
+      async function wifiConnect() {
+        wifiHost = wifiTargetHost();
+        if (!wifiHost) { showMsg($("wifiMsg"), "Hãy nhập IP của đồng hồ (ví dụ 192.168.1.50). IP xem ở Serial Monitor khi mạch khởi động hoặc GET_INFO.", "err"); return; }
+        $("wifiDot").className = "dot busy";
+        $("wifiStatusText").textContent = "Đang kết nối tới " + wifiHost + " …";
+        try {
+          const d = await wifiFetch("/status", 6000);
+          if (d && d.raw) throw new Error("Phản hồi không phải JSON — có thể firmware chưa có web server.");
+          applyWifiStatus(d);
+          setWifiUI(true);
+          showMsg($("wifiMsg"), "Đã kết nối qua WiFi tới đồng hồ tại " + wifiHost + ". Giờ bạn kéo độ sáng / đổi màu là đồng hồ đổi ngay, không cần cáp USB.", "ok");
+          if (wifiPollTimer) clearInterval(wifiPollTimer);
+          wifiPollTimer = setInterval(async () => {
+            try { const dd = await wifiFetch("/status", 4000); applyWifiStatus(dd); } catch (e) {}
+          }, 10000);
+        } catch (e) {
+          setWifiUI(false);
+          $("wifiStatusText").textContent = "Kết nối WiFi thất bại tới " + wifiHost;
+          showMsg($("wifiMsg"), wifiErrorMsg(e), "err");
+        }
+      }
+      $("btnWifiConnect").addEventListener("click", wifiConnect);
+      $("wifiIp").addEventListener("keydown", (e) => { if (e.key === "Enter") wifiConnect(); });
+      $("btnWifiRefresh").addEventListener("click", async () => {
+        try { const d = await wifiFetch("/status", 5000); applyWifiStatus(d); showMsg($("wifiMsg"), "Đã làm mới trạng thái từ đồng hồ.", "ok"); }
+        catch (e) { showMsg($("wifiMsg"), wifiErrorMsg(e), "err"); }
+      });
+      $("wifiBright").addEventListener("input", (e) => {
+        $("wifiBrightVal").textContent = e.target.value;
+        if (!wifiConnected) return;
+        if (wifiBrightTimer) clearTimeout(wifiBrightTimer);
+        wifiBrightTimer = setTimeout(async () => {
+          try { const d = await wifiFetch("/set?bright=" + encodeURIComponent(e.target.value), 4000); applyWifiStatus(d); } catch (err) {}
+        }, 300);
+      });
+      document.querySelectorAll(".wifi-theme-opt").forEach((b) =>
+        b.addEventListener("click", async () => {
+          wifiTheme = parseInt(b.dataset.wtheme, 10);
+          document.querySelectorAll(".wifi-theme-opt").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          if (!wifiConnected) return;
+          try { const d = await wifiFetch("/set?theme=" + wifiTheme, 4000); applyWifiStatus(d); showMsg($("wifiMsg"), "Đã đổi chủ đề màu qua WiFi: " + THEME_NAMES[wifiTheme], "ok"); }
+          catch (e) { showMsg($("wifiMsg"), wifiErrorMsg(e), "err"); }
+        })
+      );
+      $("btnWifiApply").addEventListener("click", async () => {
+        if (!wifiConnected) return;
+        const path = "/set?bright=" + encodeURIComponent($("wifiBright").value) + "&theme=" + wifiTheme + "&tz=" + encodeURIComponent($("wifiTz").value);
+        try { const d = await wifiFetch(path, 5000); applyWifiStatus(d); showMsg($("wifiMsg"), "Đã gửi độ sáng, màu và múi giờ qua WiFi.", "ok"); }
+        catch (e) { showMsg($("wifiMsg"), wifiErrorMsg(e), "err"); }
+      });
+      $("btnWifiRainbow").addEventListener("click", async () => {
+        try { await wifiFetch("/rainbow", 4000); showMsg($("wifiMsg"), "Đã chạy test cầu vồng 5 giây qua WiFi.", "ok"); }
+        catch (e) { showMsg($("wifiMsg"), wifiErrorMsg(e), "err"); }
+      });
+      $("btnWifiRestart").addEventListener("click", async () => {
+        try { await wifiFetch("/restart", 4000); showMsg($("wifiMsg"), "Đã gửi lệnh khởi động lại qua WiFi. Chờ ~10 giây rồi bấm Kết nối lại.", "warn"); setWifiUI(false); }
+        catch (e) { showMsg($("wifiMsg"), "Đã gửi lệnh restart (đồng hồ ngắt kết nối khi restart là bình thường). Chờ ~10 giây rồi kết nối lại.", "warn"); setWifiUI(false); }
+      });
+
+      /* ---- Hieu ung / dem / bao gio qua WiFi ---- */
+      document.querySelectorAll(".wifi-fx-opt").forEach((b) =>
+        b.addEventListener("click", async () => {
+          wifiEffect = parseInt(b.dataset.wfx, 10);
+          document.querySelectorAll(".wifi-fx-opt").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          setPreviewEffect(wifiEffect);
+          if (!wifiConnected) return;
+          try { const d = await wifiFetch("/effect?fx=" + wifiEffect, 4000); applyWifiStatus(d); showMsg($("wifiMsg"), "Đã đổi hiệu ứng qua WiFi: " + FX_NAMES[wifiEffect], "ok"); }
+          catch (e) { showMsg($("wifiMsg"), wifiErrorMsg(e), "err"); }
+        })
+      );
+      $("wifiNightToggle").addEventListener("click", () => {
+        wifiNightOn = !wifiNightOn;
+        $("wifiNightToggle").setAttribute("aria-pressed", String(wifiNightOn));
+      });
+      $("wifiHourlyToggle").addEventListener("click", () => {
+        wifiHourlyOn = !wifiHourlyOn;
+        $("wifiHourlyToggle").setAttribute("aria-pressed", String(wifiHourlyOn));
+      });
+      $("wifiNightBright").addEventListener("input", (e) => { $("wifiNightBrightVal").textContent = e.target.value; });
+      $("btnWifiNightApply").addEventListener("click", async () => {
+        if (!wifiConnected) return;
+        try {
+          const d1 = await wifiFetch("/night?on=" + (wifiNightOn ? 1 : 0) + "&start=" + encodeURIComponent($("wifiNightStart").value) + "&end=" + encodeURIComponent($("wifiNightEnd").value) + "&bright=" + encodeURIComponent($("wifiNightBright").value), 5000);
+          applyWifiStatus(d1);
+          const d2 = await wifiFetch("/hourly?on=" + (wifiHourlyOn ? 1 : 0), 4000);
+          applyWifiStatus(d2);
+          showMsg($("wifiMsg"), "Đã gửi cài đặt chế độ đêm + báo giờ qua WiFi.", "ok");
+        } catch (e) { showMsg($("wifiMsg"), wifiErrorMsg(e), "err"); }
+      });
+
+      /* ================= Xem truoc vong 32 LED (mo phong tren trang) ================= */
+      const previewEl = $("ringPreview");
+      const previewDots = [];
+      let previewEffect = 0;
+      const previewTrail = new Array(32).fill(0);
+      const previewFire = new Array(32).fill(0.5);
+      const THEME_HEX = [["#ff6b35", "#2ec4b6", "#ffd23f"], ["#4cc9f0", "#4361ee", "#f72585"], ["#ff2a2a", "#2aff2a", "#2a6bff"], ["#ffffff", "#ffaa00", "#ff2222"]];
+      function hexRgb(hex) { return [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16)]; }
+      function mixHex(hex, k, bg) {
+        const c = hexRgb(hex);
+        const r = Math.round(c[0] * k + bg[0] * (1 - k)), g = Math.round(c[1] * k + bg[1] * (1 - k)), b = Math.round(c[2] * k + bg[2] * (1 - k));
+        return "rgb(" + r + "," + g + "," + b + ")";
+      }
+      if (previewEl) {
+        for (let i = 0; i < 32; i++) {
+          const dot = document.createElement("span");
+          dot.className = "led-dot";
+          const ang = (i / 32) * Math.PI * 2 - Math.PI / 2;
+          dot.style.left = (50 + 46 * Math.cos(ang)) + "%";
+          dot.style.top = (50 + 46 * Math.sin(ang)) + "%";
+          previewEl.appendChild(dot);
+          previewDots.push(dot);
+        }
+      }
+      function setPreviewEffect(fx) {
+        previewEffect = fx;
+        if ($("previewName")) $("previewName").textContent = FX_NAMES[fx] || "Đồng hồ";
+        if ($("previewDesc")) $("previewDesc").textContent = FX_DESCS[fx] || "";
+      }
+      window.__setPreviewEffect = setPreviewEffect;
+      const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let previewLastHour = -1, previewFlashStart = 0;
+      function previewFrame(now) {
+        if (previewDots.length === 32) {
+          const theme = THEME_HEX[wifiTheme] || THEME_HEX[0];
+          const bg = [28, 42, 34];
+          const setDot = (i, color, glow) => {
+            const d = previewDots[((i % 32) + 32) % 32];
+            d.style.background = color;
+            d.style.boxShadow = glow ? ("0 0 10px 2px " + color) : "none";
+          };
+          if (wifiHourlyOn) {
+            const curH = new Date().getHours();
+            if (previewLastHour < 0) previewLastHour = curH;
+            else if (curH !== previewLastHour) { previewLastHour = curH; previewFlashStart = now; }
+          }
+          const flashElapsed = now - previewFlashStart;
+          if (previewFlashStart && flashElapsed < 1800) {
+            const on = Math.floor(flashElapsed / 300) % 2 === 0;
+            for (let i = 0; i < 32; i++) setDot(i, on ? "#ffc46b" : "#2a1a08", on);
+          } else if (previewEffect === 1) {
+            for (let i = 0; i < 32; i++) previewTrail[i] *= 0.72;
+            const head = ((now % 2400) / 2400) * 32;
+            const i0 = Math.floor(head), f = head - i0;
+            previewTrail[i0 % 32] = Math.max(previewTrail[i0 % 32], 1 - f);
+            previewTrail[(i0 + 1) % 32] = Math.max(previewTrail[(i0 + 1) % 32], f);
+            for (let i = 0; i < 32; i++) setDot(i, previewTrail[i] <= 0.01 ? "#1c2a22" : mixHex(theme[2], previewTrail[i], bg), previewTrail[i] > 0.5);
+            setDot(i0, "#ffffff", true);
+          } else if (previewEffect === 2) {
+            const k = 0.5 - 0.5 * Math.cos((now / 4200) * Math.PI * 2);
+            const kk = 0.08 + 0.92 * k;
+            const dt = new Date();
+            for (let i = 0; i < 32; i++) setDot(i, mixHex(theme[1], 0.35 * kk, bg), false);
+            const hp = (((dt.getHours() % 12) + dt.getMinutes() / 60) / 12) * 32;
+            const mp = ((dt.getMinutes() + dt.getSeconds() / 60) / 60) * 32;
+            setDot(Math.round(hp), mixHex(theme[0], kk, bg), kk > 0.6);
+            setDot(Math.round(mp), mixHex(theme[2], kk, bg), kk > 0.6);
+          } else if (previewEffect === 3) {
+            for (let i = 0; i < 32; i++) {
+              previewFire[i] += (Math.random() - previewFire[i]) * 0.35;
+              const h = previewFire[i];
+              const c = h > 0.75 ? "#ffd23f" : (h > 0.45 ? "#ff6b35" : "#d90429");
+              setDot(i, mixHex(c, 0.25 + 0.75 * h, bg), h > 0.7);
+            }
+          } else if (previewEffect === 4) {
+            for (let i = 0; i < 32; i++) {
+              const hue = (i * 360 / 32 + now / 8) % 360;
+              setDot(i, "hsl(" + hue + ",95%,55%)", false);
+            }
+          } else {
+            const dt = new Date();
+            const sec = dt.getSeconds() + dt.getMilliseconds() / 1000;
+            for (let i = 0; i < 32; i++) setDot(i, "#1c2a22", false);
+            const drawP = (pos, hex) => {
+              const i0 = Math.floor(pos), f = pos - i0;
+              setDot(i0, mixHex(hex, 1 - f * 0.7, bg), true);
+              if (f > 0.05) setDot(i0 + 1, mixHex(hex, f, bg), f > 0.5);
+            };
+            drawP(((dt.getHours() % 12) + dt.getMinutes() / 60) / 12 * 32, theme[0]);
+            drawP((dt.getMinutes() + dt.getSeconds() / 60) / 60 * 32, theme[1]);
+            drawP(sec / 60 * 32, theme[2]);
+            if (wifiHourlyOn) {
+              if (previewLastHour < 0) previewLastHour = dt.getHours();
+              else if (dt.getHours() !== previewLastHour) { previewLastHour = dt.getHours(); previewFlashStart = now; }
+            }
+          }
+        }
+        if (!reduceMotion) requestAnimationFrame(previewFrame);
+      }
+      if (previewEl) {
+        setPreviewEffect(0);
+        if (reduceMotion) previewFrame(performance.now());
+        else requestAnimationFrame(previewFrame);
+      }
+      setWifiUI(false);
+    </script>
+</body>
+</html>
